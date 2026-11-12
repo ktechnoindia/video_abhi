@@ -1,0 +1,25 @@
+{
+ "title": "म्हारा बाबा रामदेव",
+ "subtitle": "",
+ "singer": "Abhishek Pareek",
+ "credits": [
+  "स्वर : Abhishek Pareek",
+  "संगीत : Abhishek Pareek",
+  "शब्द : पारंपरिक",
+  "YouTube : @abiprk"
+ ],
+ "theme": "baba-ramdev",
+ "format": "youtube",
+ "karaoke": true,
+ "title_card_seconds": 4.0,
+ "credits_seconds": 6.0,
+ "whisper_model": "small",
+ "language": "hi",
+ "background_image": "background.png",
+ "background_blur": 0,
+ "background_dim": 0.18,
+ "background_zoom": 1.0,
+ "background_drift": true,
+ "logo_image": "logo.jpg",
+ "channel_name": "@abiprk"
+}

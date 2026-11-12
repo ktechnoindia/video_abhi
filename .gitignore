@@ -1,0 +1,28 @@
+# ---------------------------------------------------------------
+# What git should NOT keep a copy of.
+#
+# The rule: anything that can be made again from what IS kept.
+# That keeps this folder small enough to copy and back up.
+# ---------------------------------------------------------------
+
+# The installed programs - 1.5 GB, and rebuilt by the setup steps
+venv/
+__pycache__/
+*.pyc
+
+# Working files - rebuilt whenever they are needed
+.work/
+*.stamp
+
+# Big media. Your song and your finished video stay on this Mac,
+# they just are not copied into the history every time they change.
+*.mp3
+*.wav
+*.m4a
+*.flac
+*.mp4
+*.mov
+thumbnail.jpg
+
+# Mac clutter
+.DS_Store

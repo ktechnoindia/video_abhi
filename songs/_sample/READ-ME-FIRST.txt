@@ -1,0 +1,24 @@
+THIS IS A TEMPLATE FOLDER. Copy it for every new song.
+
+In Finder:
+  1. Right-click the folder  _sample  ->  Duplicate
+  2. Rename the copy to your song, e.g.  mhara-baba-ramdev
+     (use small letters and dashes, no spaces)
+  3. Put your song inside it and name it   song.mp3
+  4. Open lyrics.txt and replace it with your words:
+       - ONE lyric line per line
+       - leave a BLANK LINE between sections (mukhda, antara 1, antara 2 ...)
+       - you may write [mukhda] or [antara] on its own line, but you do not have to
+       - Devanagari or Roman letters, both work
+       - write the mukhda ONCE, even if it is sung many times - the tool finds the repeats
+  5. Open song.json and change the title, singer and credits.
+     Keep every "quote" and comma exactly where it is.
+       "format": "youtube"  -> wide video for YouTube
+       "format": "shorts"   -> tall video for Shorts / Reels
+  6. Delete this file from your copy if you like.
+
+Then, in Terminal:
+    cd ~/LyricVideo
+    ./sync.sh songs/mhara-baba-ramdev
+    ./fix.sh  songs/mhara-baba-ramdev
+    ./make.sh songs/mhara-baba-ramdev

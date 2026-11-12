@@ -1,0 +1,488 @@
+<!doctype html>
+<html lang="hi"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tap-along timing editor</title>
+<link rel="stylesheet" href="fonts.css">
+<style>
+  :root{
+    --bg:#140D08; --panel:#211609; --panel2:#2C1E0D; --line:#4A3318;
+    --gold:#FFD978; --gold2:#E8B23A; --cream:#FFF4DC; --saffron:#F26A1B;
+    --red:#B91C1C; --dim:#A98C63; --ok:#6FBF73;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;background:var(--bg);color:var(--cream);
+    font-family:"LVMukta","LVNotoSans",-apple-system,system-ui,sans-serif}
+  body{display:flex;flex-direction:column;overflow:hidden}
+  header{display:flex;align-items:center;gap:16px;padding:12px 20px;
+    background:linear-gradient(180deg,#2E1E0C,#1C1206);border-bottom:2px solid var(--gold2)}
+  header h1{font-size:19px;margin:0;color:var(--gold);font-weight:800}
+  header .sub{color:var(--dim);font-size:13px}
+  .grow{flex:1}
+  button{font-family:inherit;font-size:14px;font-weight:700;border-radius:9px;
+    border:1px solid var(--line);background:var(--panel2);color:var(--cream);
+    padding:9px 14px;cursor:pointer}
+  button:hover{background:#3A2812;border-color:var(--gold2)}
+  button.primary{background:linear-gradient(180deg,#F79B2E,#D9700F);color:#241200;border-color:#F8C06A}
+  button.saved{background:#24481F;border-color:#6FBF73;color:#CFF0C8}
+  main{flex:1;display:flex;min-height:0}
+  #list{width:400px;overflow-y:auto;border-right:1px solid var(--line);background:#191007}
+  .row{display:flex;gap:8px;align-items:center;padding:7px 10px;border-bottom:1px solid #2A1C0C;cursor:pointer}
+  .row:hover{background:#241809}
+  .row.sel{background:#3A2710;outline:2px solid var(--gold2);outline-offset:-2px}
+  .row.done .t{color:var(--ok)}
+  .row.check{background:#2A2410}
+  .row.check .t{color:#E8C86A}
+  .row .t{font-variant-numeric:tabular-nums;font-size:12px;color:var(--dim);min-width:52px}
+  .row .txt{flex:1;font-size:16px;line-height:1.45}
+  .row input.txt{background:transparent;border:0;color:var(--cream);font-family:inherit;font-size:16px;width:100%}
+  .row input.txt:focus{outline:1px solid var(--gold2);border-radius:4px;background:#1C1207}
+  .row .x{color:#8A5A3A;font-size:17px;padding:0 4px}
+  .row .x:hover{color:#FF7A5A}
+  .sec{padding:5px 10px;background:#2A1C0C;color:var(--gold2);font-size:11px;
+    letter-spacing:.14em;text-transform:uppercase;font-weight:800}
+  #stageArea{flex:1;display:flex;flex-direction:column;min-width:0}
+  #big{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;
+    padding:26px;text-align:center;gap:16px;
+    background:radial-gradient(ellipse at 50% 40%,#2E1E0C 0%,#140D08 72%)}
+  #prev,#next{font-size:22px;color:#8E7045;max-width:88%}
+  #cur{font-size:clamp(30px,5.2vw,62px);font-weight:800;line-height:1.3;max-width:94%;
+    color:var(--cream);text-shadow:0 3px 18px rgba(0,0,0,.7)}
+  #cur.flash{animation:fl .35s}
+  @keyframes fl{from{color:var(--gold);transform:scale(1.045)}to{}}
+  #words{display:flex;flex-wrap:wrap;gap:7px;justify-content:center;max-width:92%;
+    margin-top:4px}
+  .wd{font-size:17px;padding:5px 11px;border-radius:8px;border:1px solid var(--line);
+    background:#1C1207;color:var(--cream);cursor:pointer;line-height:1.3}
+  .wd:hover{border-color:var(--gold2)}
+  .wd.sung{color:var(--gold)}
+  .wd.on{background:#4A3214;border-color:var(--gold);color:#FFF6DC}
+  .wd .t{display:block;font-size:10px;color:var(--dim);font-variant-numeric:tabular-nums}
+  #accent{height:3px;width:min(560px,70%);border-radius:2px;
+    background:linear-gradient(90deg,transparent,var(--gold),transparent)}
+  #transport{padding:12px 20px 16px;background:#1A1108;border-top:1px solid var(--line)}
+  #bar{height:30px;background:#120B05;border-radius:7px;position:relative;cursor:pointer;overflow:hidden}
+  #played{position:absolute;inset:0 auto 0 0;background:linear-gradient(90deg,#8A4A12,#F26A1B);width:0}
+  #ticks{position:absolute;inset:0;pointer-events:none}
+  .tick{position:absolute;top:0;bottom:0;width:2px;background:rgba(255,217,120,.55)}
+  .tick.sel{background:#FFF;width:3px}
+  #head{position:absolute;top:-3px;bottom:-3px;width:3px;background:#FFF;box-shadow:0 0 8px #FFF}
+  .ctl{display:flex;align-items:center;gap:10px;margin-top:11px;flex-wrap:wrap}
+  .time{font-variant-numeric:tabular-nums;color:var(--gold);font-size:15px;min-width:118px}
+  kbd{background:#3A2812;border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;
+    padding:1px 6px;font-size:12px;font-family:ui-monospace,monospace;color:var(--gold)}
+  #help{color:var(--dim);font-size:12.5px;line-height:1.7;margin-top:9px}
+  #toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%);background:#2A4A24;
+    color:#D8F3D2;border:1px solid #6FBF73;padding:10px 18px;border-radius:10px;
+    opacity:0;transition:opacity .25s;pointer-events:none;font-weight:700;z-index:9}
+  #toast.show{opacity:1}
+  #missing{border-top:1px solid var(--line);background:#20150A;padding:8px 10px;max-height:190px;overflow:auto}
+  #missing h3{margin:2px 0 7px;font-size:11px;letter-spacing:.14em;color:#E8894A;text-transform:uppercase}
+  .miss{display:flex;gap:8px;align-items:center;padding:4px 0;font-size:14.5px}
+  .miss button{padding:3px 9px;font-size:12px}
+  .pill{background:#3A2710;border:1px solid var(--line);border-radius:999px;padding:3px 10px;
+    font-size:12px;color:var(--gold2)}
+</style>
+</head><body>
+<header>
+  <h1 id="title">Tap-along timing editor</h1>
+  <span class="sub" id="meta"></span>
+  <span class="grow"></span>
+  <span class="pill" id="count"></span>
+  <button id="undo">Undo</button>
+  <button id="save" class="primary">Save timings</button>
+</header>
+<main>
+  <div id="listwrap" style="display:flex;flex-direction:column;width:400px">
+    <div id="list"></div>
+    <div id="missing" style="display:none">
+      <h3>Lyric lines not on the timeline yet</h3>
+      <div id="missBody"></div>
+    </div>
+  </div>
+  <div id="stageArea">
+    <div id="big">
+      <div id="prev"></div>
+      <div id="cur">press Play, then tap SPACE on each line</div>
+      <div id="accent"></div>
+      <div id="words"></div>
+      <div id="next"></div>
+    </div>
+    <div id="transport">
+      <div id="bar"><div id="played"></div><div id="ticks"></div><div id="head"></div></div>
+      <div class="ctl">
+        <button id="play" class="primary">▶ Play</button>
+        <span class="time" id="clock">0:00.0 / 0:00.0</span>
+        <button id="back5">↶ 5s</button>
+        <button id="fwd5">5s ↷</button>
+        <button id="replay">Replay this line</button>
+        <button id="nudgeL">◀ earlier</button>
+        <button id="nudgeR">later ▶</button>
+        <button id="dup">Repeat this line</button>
+        <button id="nextCheck">Next line to check</button>
+        <button id="slower">Speed: 1.0×</button>
+      </div>
+      <div id="help">
+        <kbd>Space</kbd> tap when the selected line starts (then it moves to the next line) &nbsp;·&nbsp;
+        <kbd>Enter</kbd> play / pause &nbsp;·&nbsp; <kbd>↑</kbd><kbd>↓</kbd> choose a line &nbsp;·&nbsp;
+        <kbd>←</kbd><kbd>→</kbd> nudge 0.1s (hold <kbd>Shift</kbd> for 0.5s) &nbsp;·&nbsp;
+        <kbd>R</kbd> replay this line &nbsp;·&nbsp; <kbd>D</kbd> repeat the line again &nbsp;·&nbsp;
+        <kbd>click a word</kbd> then <kbd>←</kbd><kbd>→</kbd> to move that word alone (<kbd>Esc</kbd> to stop) &nbsp;·&nbsp; <kbd>Backspace</kbd> delete the line &nbsp;·&nbsp; <kbd>Cmd</kbd>+<kbd>S</kbd> save
+      </div>
+    </div>
+  </div>
+</main>
+<audio id="audio" preload="auto"></audio>
+<div id="toast"></div>
+<script>
+const $ = s => document.querySelector(s);
+const audio = $('#audio');
+let D = null, lines = [], sel = 0, dur = 0, undoStack = [], dirty = false, rate = 1;
+
+const fmt = s => {
+  s = Math.max(0, s || 0);
+  return Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0') + '.' + Math.floor((s % 1) * 10);
+};
+function toast(msg, bad) {
+  const el = $('#toast'); el.textContent = msg;
+  el.style.background = bad ? '#4A2018' : '#2A4A24';
+  el.style.borderColor = bad ? '#D96A4A' : '#6FBF73';
+  el.classList.add('show'); clearTimeout(el._t);
+  el._t = setTimeout(() => el.classList.remove('show'), 1700);
+}
+let autoTimer = null;
+function snapshot() {
+  undoStack.push(JSON.stringify(lines));
+  if (undoStack.length > 60) undoStack.shift();
+  dirty = true;
+  $('#save').classList.remove('saved'); $('#save').textContent = 'Save timings';
+  // Save by itself a few seconds after you stop making changes. Closing
+  // the Terminal used to throw away everything you had tapped.
+  clearTimeout(autoTimer);
+  autoTimer = setTimeout(function () { if (dirty) save(true); }, 3500);
+}
+
+async function boot() {
+  const q = new URLSearchParams(location.search);
+  const r = await fetch('/api/song?dir=' + encodeURIComponent(q.get('song') || ''));
+  if (!r.ok) { $('#cur').textContent = 'Could not load the song (' + r.status + ')'; return; }
+  D = await r.json();
+  lines = (D.timings.lines || []).map(l => ({ ...l }));
+  lines.sort((a, b) => a.start - b.start);
+  dur = D.timings.duration || 0;
+  audio.src = D.audio_url;
+  $('#title').textContent = D.config.title || D.song;
+  $('#meta').textContent = D.song + '  ·  ' + fmt(dur).replace(/\.\d/, '');
+  audio.addEventListener('loadedmetadata', () => { if (!dur) dur = audio.duration; draw(); });
+  // the Studio can send us straight to a line it wants checked
+  const at = parseFloat(q.get('at'));
+  if (!isNaN(at)) {
+    const go = () => {
+      seek(at);
+      let best = 0;
+      lines.forEach((l, i) => { if (l.start <= at + 2.2) best = i; });
+      sel = best; paint();
+    };
+    if (audio.readyState >= 1) go();
+    else audio.addEventListener('loadedmetadata', go, { once: true });
+  }
+  draw(); drawMissing();
+}
+
+function draw() {
+  const list = $('#list');
+  list.innerHTML = '';
+  let lastSec = null;
+  lines.forEach((l, i) => {
+    const sec = sectionOf(l.start);
+    if (sec !== lastSec) {
+      const h = document.createElement('div');
+      h.className = 'sec'; h.textContent = sec || 'lines';
+      list.appendChild(h); lastSec = sec;
+    }
+    const row = document.createElement('div');
+    row.className = 'row' + (i === sel ? ' sel' : '') + (l._tapped ? ' done' : '')
+                  + (l.check ? ' check' : '');
+    if (l.check && l.why) row.title = 'Worth checking: ' + l.why;
+    row.innerHTML = '<span class="t">' + fmt(l.start) + '</span>';
+    const inp = document.createElement('input');
+    inp.className = 'txt'; inp.value = l.text;
+    inp.addEventListener('focus', () => { sel = i; paint(); });
+    inp.addEventListener('input', () => { l.text = inp.value; snapshot(); paint(); });
+    inp.addEventListener('keydown', e => e.stopPropagation());
+    row.appendChild(inp);
+    const x = document.createElement('span');
+    x.className = 'x'; x.textContent = '✕'; x.title = 'remove this line';
+    x.onclick = e => { e.stopPropagation(); snapshot(); lines.splice(i, 1); sel = Math.min(sel, lines.length - 1); draw(); };
+    row.appendChild(x);
+    row.onclick = () => { sel = i; paint(); seek(Math.max(0, l.start - 0.6)); };
+    list.appendChild(row);
+  });
+  paint(); ticks();
+}
+function sectionOf(t) {
+  const ss = (D && D.timings.sections) || [];
+  for (const s of ss) if (t >= s.start && t < s.end) return s.label || s.kind;
+  return null;
+}
+let wordSel = -1;      // which word of the selected line is being edited
+
+function paintWords() {
+  const box = $('#words');
+  if (!box) return;
+  box.innerHTML = '';
+  const l = lines[sel];
+  if (!l || !l.words || !l.words.length) {
+    if (l) box.innerHTML = '<span class="hint" style="color:#8E7045;font-size:12.5px">'
+      + 'no word timings for this line &mdash; tap SPACE on it to set the line, '
+      + 'or use the arrow keys</span>';
+    return;
+  }
+  const t = audio.currentTime;
+  l.words.forEach((w, i) => {
+    const el = document.createElement('span');
+    el.className = 'wd' + (t >= w.end ? ' sung' : '') + (i === wordSel ? ' on' : '');
+    el.innerHTML = '';
+    el.appendChild(document.createTextNode(w.w));
+    const t2 = document.createElement('span');
+    t2.className = 't';
+    t2.textContent = fmt(w.start);
+    el.appendChild(t2);
+    el.onclick = () => {
+      wordSel = (wordSel === i) ? -1 : i;
+      if (wordSel >= 0) seek(Math.max(0, w.start - 0.5));
+      paintWords();
+    };
+    box.appendChild(el);
+  });
+}
+
+function nudgeWord(d) {
+  const l = lines[sel];
+  if (!l || !l.words || wordSel < 0 || wordSel >= l.words.length) return;
+  snapshot();
+  const w = l.words[wordSel];
+  const prev = l.words[wordSel - 1];
+  const next = l.words[wordSel + 1];
+  let st = w.start + d;
+  if (prev) st = Math.max(st, prev.start + 0.05);
+  if (next) st = Math.min(st, next.start - 0.05);
+  const len = Math.max(0.08, w.end - w.start);
+  w.start = +st.toFixed(3);
+  w.end = +Math.min(st + len, next ? next.start - 0.02 : l.end + 0.5).toFixed(3);
+  // the line itself follows its first and last word
+  l.start = +Math.min(l.start, l.words[0].start).toFixed(3);
+  if (wordSel === 0) l.start = +l.words[0].start.toFixed(3);
+  l.end = +Math.max(l.end, l.words[l.words.length - 1].end).toFixed(3);
+  draw();
+  paintWords();
+}
+
+function paint() {
+  $('#count').textContent = lines.length + ' lines';
+  if (paint._last !== sel) { wordSel = -1; paint._last = sel; }
+  $('#cur').textContent = lines[sel] ? lines[sel].text : '—';
+  $('#prev').textContent = lines[sel - 1] ? lines[sel - 1].text : '';
+  $('#next').textContent = lines[sel + 1] ? lines[sel + 1].text : '';
+  [...document.querySelectorAll('.row')].forEach(r => r.classList.remove('sel'));
+  const rows = [...document.querySelectorAll('.row')];
+  if (rows[sel]) {
+    rows[sel].classList.add('sel');
+    rows[sel].scrollIntoView({ block: 'nearest' });
+    const t = rows[sel].querySelector('.t');
+    if (t && lines[sel]) t.textContent = fmt(lines[sel].start);
+  }
+  ticks();
+  paintWords();
+}
+function ticks() {
+  const box = $('#ticks'); box.innerHTML = '';
+  if (!dur) return;
+  lines.forEach((l, i) => {
+    const d = document.createElement('div');
+    d.className = 'tick' + (i === sel ? ' sel' : '');
+    d.style.left = (l.start / dur * 100) + '%';
+    box.appendChild(d);
+  });
+}
+function drawMissing() {
+  const all = (D.lyric_lines || []);
+  const have = new Set(lines.map(l => l.text.trim()));
+  const miss = all.filter(t => !have.has(t.trim()));
+  const box = $('#missBody'); box.innerHTML = '';
+  $('#missing').style.display = miss.length ? 'block' : 'none';
+  miss.forEach(t => {
+    const d = document.createElement('div'); d.className = 'miss';
+    const b = document.createElement('button');
+    b.textContent = 'Add here'; b.title = 'put this line at the current playback position';
+    b.onclick = () => {
+      snapshot();
+      const st = audio.currentTime;
+      lines.push({ text: t, start: st, end: st + 2.2, words: [] });
+      lines.sort((a, b2) => a.start - b2.start);
+      sel = lines.findIndex(l => l.text === t && Math.abs(l.start - st) < 0.01);
+      draw(); drawMissing(); toast('added at ' + fmt(st));
+    };
+    d.appendChild(b);
+    const s = document.createElement('span'); s.textContent = t; d.appendChild(s);
+    box.appendChild(d);
+  });
+}
+
+/* ---------------- transport ---------------- */
+function seek(t) { audio.currentTime = Math.max(0, Math.min(dur - 0.05, t)); updateClock(); }
+function playPause() {
+  if (audio.paused) { audio.play(); $('#play').textContent = '❚❚ Pause'; }
+  else { audio.pause(); $('#play').textContent = '▶ Play'; }
+}
+function tickClock() {
+  updateClock();
+  requestAnimationFrame(tickClock);
+}
+function updateClock() {
+  const t = audio.currentTime;
+  $('#clock').textContent = fmt(t) + ' / ' + fmt(dur);
+  $('#played').style.width = (dur ? t / dur * 100 : 0) + '%';
+  $('#head').style.left = (dur ? t / dur * 100 : 0) + '%';
+  // follow along while playing
+  if (!audio.paused) {
+    for (let i = lines.length - 1; i >= 0; i--) {
+      if (t >= lines[i].start - 0.05) { if (i !== sel && !tapMode) { sel = i; paint(); } break; }
+    }
+  }
+}
+let tapMode = false;
+requestAnimationFrame(tickClock);
+
+$('#play').onclick = playPause;
+$('#back5').onclick = () => seek(audio.currentTime - 5);
+$('#fwd5').onclick = () => seek(audio.currentTime + 5);
+$('#replay').onclick = () => replay();
+$('#nudgeL').onclick = () => nudge(-0.1);
+$('#nudgeR').onclick = () => nudge(0.1);
+$('#dup').onclick = () => dup();
+$('#nextCheck').onclick=()=>{
+  const flagged=lines.map((l,i)=>({l,i})).filter(x=>x.l.check);
+  if(!flagged.length){toast('nothing flagged - all lines look right');return;}
+  const after=flagged.find(x=>x.i>sel)||flagged[0];
+  sel=after.i; paint(); seek(Math.max(0,lines[sel].start-1.5));
+  toast(after.l.why||'worth checking');
+};
+$('#undo').onclick = () => {
+  if (!undoStack.length) return toast('nothing to undo', true);
+  lines = JSON.parse(undoStack.pop()); draw(); drawMissing(); toast('undone');
+};
+$('#slower').onclick = () => {
+  rate = rate === 1 ? 0.75 : rate === 0.75 ? 0.5 : 1;
+  audio.playbackRate = rate; $('#slower').textContent = 'Speed: ' + rate + '×';
+};
+$('#bar').onclick = e => {
+  const r = $('#bar').getBoundingClientRect();
+  seek((e.clientX - r.left) / r.width * dur);
+};
+function replay() {
+  if (!lines[sel]) return;
+  seek(Math.max(0, lines[sel].start - 1.5));
+  if (audio.paused) playPause();
+}
+function nudge(d) {
+  const l = lines[sel]; if (!l) return;
+  snapshot();
+  const len = (l.end || l.start + 2) - l.start;
+  l.start = Math.max(0, l.start + d);
+  l.end = l.start + len;
+  if (l.words) l.words.forEach(w => { w.start += d; w.end += d; });
+  draw();
+}
+function dup() {
+  const l = lines[sel]; if (!l) return;
+  snapshot();
+  const st = audio.currentTime;
+  lines.push({ text: l.text, start: st, end: st + ((l.end || st + 2) - l.start), words: [] });
+  lines.sort((a, b) => a.start - b.start);
+  sel = lines.findIndex(x => x.text === l.text && Math.abs(x.start - st) < 0.01);
+  draw(); toast('line repeated at ' + fmt(st));
+}
+function tap() {
+  const l = lines[sel]; if (!l) return;
+  snapshot();
+  const t = audio.currentTime;
+  const len = (l.end || l.start + 2) - l.start;
+  const shift = t - l.start;
+  l.start = t; l.end = t + len; l._tapped = true;
+  if (l.words) l.words.forEach(w => { w.start += shift; w.end += shift; });
+  const p = lines[sel - 1];
+  if (p && p.end > t) p.end = Math.max(p.start + 0.4, t - 0.03);
+  $('#cur').classList.remove('flash'); void $('#cur').offsetWidth; $('#cur').classList.add('flash');
+  if (sel < lines.length - 1) sel++;
+  lines.sort((a, b) => a.start - b.start);
+  draw();
+}
+
+document.addEventListener('keydown', e => {
+  if (e.target.tagName === 'INPUT') return;
+  if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 's') { e.preventDefault(); save(); return; }
+  if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); $('#undo').click(); return; }
+  const k = e.key;
+  if (k === ' ') { e.preventDefault(); tapMode = true; tap(); setTimeout(() => tapMode = false, 900); }
+  else if (k === 'Enter') { e.preventDefault(); playPause(); }
+  else if (k === 'ArrowUp') { e.preventDefault(); sel = Math.max(0, sel - 1); paint(); }
+  else if (k === 'ArrowDown') { e.preventDefault(); sel = Math.min(lines.length - 1, sel + 1); paint(); }
+  else if (k === 'ArrowLeft') { e.preventDefault();
+    if (wordSel >= 0) nudgeWord(e.shiftKey ? -0.25 : -0.05);
+    else nudge(e.shiftKey ? -0.5 : -0.1); }
+  else if (k === 'ArrowRight') { e.preventDefault();
+    if (wordSel >= 0) nudgeWord(e.shiftKey ? 0.25 : 0.05);
+    else nudge(e.shiftKey ? 0.5 : 0.1); }
+  else if (k === 'Escape') { wordSel = -1; paintWords(); }
+  else if (k.toLowerCase() === 'r') { e.preventDefault(); replay(); }
+  else if (k.toLowerCase() === 'd') { e.preventDefault(); dup(); }
+  else if (k === 'Backspace' || k === 'Delete') {
+    e.preventDefault(); if (!lines[sel]) return;
+    snapshot(); lines.splice(sel, 1); sel = Math.max(0, Math.min(sel, lines.length - 1));
+    draw(); drawMissing();
+  }
+});
+window.addEventListener('beforeunload', e => { if (dirty) { e.preventDefault(); e.returnValue = ''; } });
+
+async function save(auto) {
+  // tidy: sort, stop overlaps, keep a sensible minimum on screen
+  lines.sort((a, b) => a.start - b.start);
+  lines.forEach((l, i) => {
+    const nx = lines[i + 1] ? lines[i + 1].start : dur;
+    if (!l.end || l.end <= l.start) l.end = l.start + 2.0;
+    l.end = Math.min(Math.max(l.end, l.start + 0.6), Math.max(l.start + 0.4, nx - 0.04));
+    l.start = +l.start.toFixed(3); l.end = +l.end.toFixed(3);
+    delete l._tapped;
+  });
+  const body = { song: D.song, lines, duration: dur };
+  const r = await fetch('/api/save', {
+    method: 'POST', headers: { 'content-type': 'application/json' },
+    body: JSON.stringify(body)
+  });
+  if (r.ok) {
+    dirty = false;
+    // take the freshly worked-out sections back, so the headings in the
+    // list match what was actually saved
+    try {
+      const res = await r.json();
+      if (res && Array.isArray(res.sections)) D.timings.sections = res.sections;
+    } catch (e) { /* headings just stay as they were */ }
+    $('#save').classList.add('saved');
+    $('#save').textContent = auto ? '✓ Saved automatically' : '✓ Saved';
+    toast(auto ? 'saved automatically' : 'timings.json and lyrics.srt saved');
+    draw(); drawMissing();
+  } else toast('could not save: ' + r.status, true);
+}
+$('#save').onclick = function () { save(false); };
+// one last save if the page is closed or hidden with changes pending
+window.addEventListener('pagehide', function () {
+  if (!dirty) return;
+  try {
+    navigator.sendBeacon('/api/save', new Blob(
+      [JSON.stringify({ song: D.song, lines: lines, duration: dur })],
+      { type: 'application/json' }));
+  } catch (e) { /* nothing more we can do */ }
+});
+boot();
+</script>
+</body></html>

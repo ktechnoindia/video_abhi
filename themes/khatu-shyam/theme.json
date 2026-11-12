@@ -1,0 +1,20 @@
+{
+  "name": "khatu-shyam",
+  "display": "Khatu Shyam Ji (Shyam Baba of Khatu, Sikar)",
+  "font": "LVMukta",
+  "closing": "जय श्री श्याम",
+  "files": ["00-shyam-art.js", "01-khatu.js", "02-khatu.js"],
+  "assign": {
+    "intro":   ["khatu-dham", "nishan-yatra"],
+    "mukhda":  ["shyam-darbar", "phool-bangla", "morchhal-seva", "falgun-mela"],
+    "antara":  ["nishan-yatra", "shyam-kund", "shyam-jagran", "chhappan-bhog", "hare-ka-sahara"],
+    "break":   ["teen-baan", "shyam-kund", "hare-ka-sahara", "chhappan-bhog"],
+    "outro":   ["jai-shree-shyam"],
+    "credits": ["jai-shree-shyam"]
+  },
+  "thumbnail_scene": "shyam-darbar",
+  "thumbnail_t": 7.5,
+  "thumbnail_dim": 0.42,
+  "thumbnail_title_y": 0.21,
+  "notes": "Hindu devotional. Blue, saffron, gold, white marble, marigold. No crescents, no domes. The deity is suggested through shringar, crown, flowers and morchhal rather than drawn as a face."
+}

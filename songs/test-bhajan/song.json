@@ -1,0 +1,15 @@
+{
+  "title": "रुणिचा रा धणी",
+  "singer": "टेस्ट",
+  "credits": [
+    "यह एक टेस्ट वीडियो है"
+  ],
+  "theme": "baba-ramdev",
+  "format": "youtube",
+  "karaoke": true,
+  "title_card_seconds": 3.0,
+  "credits_seconds": 4.0,
+  "background_image": "thumbnail.jpg",
+  "background_blur": 26,
+  "background_dim": 0.38
+}

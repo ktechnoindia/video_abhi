@@ -1,0 +1,601 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lyric Video Studio</title>
+<link rel="stylesheet" href="/lib/fonts.css">
+<style>
+ :root{--bg:#120C07;--panel:#1D1409;--panel2:#271A0C;--line:#46311A;--gold:#FFD978;
+   --gold2:#E8B23A;--cream:#FFF4DC;--dim:#B2946A;--ok:#6FBF73;--warn:#E8A33A;--bad:#E07A5A;
+   --saffron:#F26A1B;}
+ *{box-sizing:border-box}
+ html,body{margin:0;height:100%;background:var(--bg);color:var(--cream);
+   font-family:"LVMukta","LVNotoSans",-apple-system,system-ui,sans-serif;font-size:15px}
+ body{display:flex;flex-direction:column;overflow:hidden}
+ header{display:flex;align-items:center;gap:14px;padding:12px 20px;
+   background:linear-gradient(180deg,#32200C,#1A1106);border-bottom:2px solid var(--gold2)}
+ header h1{margin:0;font-size:19px;color:var(--gold);font-weight:800;letter-spacing:.01em}
+ header .sub{color:var(--dim);font-size:13px}
+ .grow{flex:1}
+ main{flex:1;display:flex;min-height:0}
+ #side{width:260px;border-right:1px solid var(--line);background:#160F08;
+   display:flex;flex-direction:column;min-height:0}
+ #songs{overflow-y:auto;flex:1}
+ .song{padding:10px 12px;border-bottom:1px solid #2A1C0C;cursor:pointer}
+ .song:hover{background:#221606}
+ .song.sel{background:#33230E;outline:2px solid var(--gold2);outline-offset:-2px}
+ .song .nm{font-weight:700;font-size:15px}
+ .song .meta{color:var(--dim);font-size:12px;margin-top:3px}
+ .chip{display:inline-block;font-size:10.5px;padding:1px 7px;border-radius:999px;
+   border:1px solid var(--line);margin-right:4px;color:var(--dim)}
+ .chip.ok{color:#CDEEC9;border-color:#3E6B3A;background:#1C2E19}
+ .chip.no{color:#E8BFAE;border-color:#6B3A2A;background:#2E1A12}
+ #content{flex:1;overflow-y:auto;padding:18px 24px 60px}
+ .card{background:var(--panel);border:1px solid var(--line);border-radius:12px;
+   padding:16px 18px;margin-bottom:16px}
+ .card h2{margin:0 0 4px;font-size:15px;color:var(--gold);letter-spacing:.09em;
+   text-transform:uppercase;font-weight:800}
+ .card .hint{color:var(--dim);font-size:13px;margin:0 0 12px;line-height:1.5}
+ label{display:block;font-size:12.5px;color:var(--dim);margin:10px 0 4px}
+ input[type=text],input[type=number],select,textarea{width:100%;background:#120C06;
+   border:1px solid var(--line);color:var(--cream);border-radius:8px;padding:9px 11px;
+   font-family:inherit;font-size:15px}
+ textarea{min-height:230px;line-height:1.7;resize:vertical}
+ input:focus,select:focus,textarea:focus{outline:2px solid var(--gold2);outline-offset:-2px}
+ button{font-family:inherit;font-size:14px;font-weight:700;border-radius:9px;
+   border:1px solid var(--line);background:var(--panel2);color:var(--cream);
+   padding:9px 15px;cursor:pointer}
+ button:hover:not(:disabled){background:#3A2812;border-color:var(--gold2)}
+ button:disabled{opacity:.42;cursor:default}
+ button.primary{background:linear-gradient(180deg,#F79B2E,#D9700F);color:#241200;border-color:#F8C06A}
+ button.go{background:linear-gradient(180deg,#4FA85A,#2F7B3A);color:#E9FBE6;border-color:#7FD08A}
+ .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+ .row2{display:grid;grid-template-columns:1fr 1fr;gap:0 16px}
+ .steps{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
+ .drop{border:2px dashed var(--line);border-radius:10px;padding:16px;text-align:center;
+   color:var(--dim);cursor:pointer;font-size:13.5px}
+ .drop:hover,.drop.over{border-color:var(--gold2);color:var(--cream);background:#221606}
+ .thumbs{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px}
+ .thumb{border:2px solid var(--line);border-radius:8px;overflow:hidden;width:150px;
+   cursor:pointer;background:#0E0905}
+ .thumb.sel{border-color:var(--gold)}
+ .thumb img{width:100%;height:84px;object-fit:cover;display:block}
+ .thumb .nm{font-size:10.5px;padding:4px 6px;color:var(--dim);word-break:break-all}
+ .jobs{position:fixed;right:18px;bottom:18px;width:360px;max-height:52vh;overflow-y:auto;
+   background:#1B1208;border:1px solid var(--gold2);border-radius:12px;padding:12px;
+   box-shadow:0 10px 34px rgba(0,0,0,.55);display:none;z-index:9}
+ .jobs.show{display:block}
+ .job{border-top:1px solid var(--line);padding:9px 0}
+ .job:first-of-type{border-top:0}
+ .job .t{display:flex;justify-content:space-between;gap:8px;font-size:13px}
+ .bar{height:7px;background:#0E0905;border-radius:4px;overflow:hidden;margin:6px 0 4px}
+ .bar i{display:block;height:100%;background:linear-gradient(90deg,#A4571A,#F79B2E);width:0}
+ .job .msg{color:var(--dim);font-size:11.5px;line-height:1.45;word-break:break-word}
+ .st{font-size:11px;padding:1px 7px;border-radius:999px;border:1px solid var(--line)}
+ .st.running{color:#FFE6B0;border-color:var(--gold2)}
+ .st.done{color:#CDEEC9;border-color:#3E6B3A}
+ .st.failed{color:#F0BAA8;border-color:#8A4030}
+ .st.waiting{color:var(--dim)}
+ #toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:#2A4A24;
+   color:#D8F3D2;border:1px solid #6FBF73;padding:10px 18px;border-radius:10px;opacity:0;
+   transition:opacity .25s;pointer-events:none;font-weight:700;z-index:20}
+ #toast.show{opacity:1}
+ .sec{font-size:12px;color:var(--dim);line-height:1.8}
+ .sec b{color:var(--cream);font-weight:700}
+ .warnbox{background:#2E1A12;border:1px solid #6B3A2A;border-radius:9px;padding:10px 12px;
+   font-size:13px;color:#F0CDBC;margin-top:10px;line-height:1.5}
+ a{color:var(--gold)}
+ .empty{color:var(--dim);text-align:center;padding:60px 20px;line-height:1.7}
+</style>
+</head><body>
+<header>
+  <h1>Lyric Video Studio</h1>
+  <span class="sub" id="hdr"></span>
+  <span class="grow"></span>
+  <button id="batchBtn">Do all songs</button>
+  <button id="setBtn">Studio settings</button>
+  <button id="jobsBtn">Jobs</button>
+</header>
+<main>
+  <div id="side">
+    <div style="padding:10px;border-bottom:1px solid var(--line)">
+      <button class="primary" id="newBtn" style="width:100%">+ New song</button>
+    </div>
+    <div id="songs"></div>
+  </div>
+  <div id="content"><div class="empty">Choose a song on the left, or add a new one.</div></div>
+</main>
+<div class="jobs" id="settings" style="left:18px;right:auto;width:400px"></div>
+<div class="jobs" id="jobs"></div>
+<div id="toast"></div>
+<script>
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+let SONGS=[], THEMES=[], CUR=null, DET=null, JOBS=[];
+
+function toast(m,bad){const e=$('#toast');e.textContent=m;
+  e.style.background=bad?'#4A2018':'#2A4A24';e.style.borderColor=bad?'#D96A4A':'#6FBF73';
+  e.classList.add('show');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('show'),2200);}
+const fmt=s=>{s=Math.max(0,s||0);return Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0');};
+async function getJSON(u){const r=await fetch(u);if(!r.ok)throw new Error(await r.text());return r.json();}
+async function post(u,body){const r=await fetch(u,{method:'POST',headers:{'content-type':'application/json'},
+  body:JSON.stringify(body||{})});const j=await r.json().catch(()=>({}));
+  if(!r.ok||j.error)throw new Error(j.error||('HTTP '+r.status));return j;}
+
+/* ---------------- song list ---------------- */
+async function loadSongs(){
+  const d=await getJSON('/api/songs'); SONGS=d.songs; THEMES=d.themes;
+  const real=SONGS.filter(s=>!s.is_template);
+  $('#hdr').textContent=real.length+(real.length===1?' song':' songs');
+  $('#songs').innerHTML='';
+  if(!real.length){$('#songs').innerHTML='<div class="empty" style="padding:30px 14px;font-size:13px">No songs yet.<br>Click “New song”.</div>';}
+  real.forEach(s=>{
+    const el=document.createElement('div');
+    el.className='song'+(s.name===CUR?' sel':'');
+    el.innerHTML='<div class="nm"></div><div class="meta"></div>';
+    el.querySelector('.nm').textContent=s.title||s.name;
+    const m=el.querySelector('.meta');
+    m.innerHTML=
+      '<span class="chip '+(s.audio?'ok':'no')+'">'+(s.audio?fmt(s.duration):'no song file')+'</span>'+
+      '<span class="chip '+(s.lyric_lines?'ok':'no')+'">'+(s.lyric_lines?s.lyric_lines+' lines':'no lyrics')+'</span>'+
+      '<span class="chip '+(s.has_timings?'ok':'no')+'">'+(s.has_timings?'timed':'not timed')+'</span>'+
+      (s.video?'<span class="chip ok">video</span>':'');
+    el.onclick=()=>select(s.name);
+    $('#songs').appendChild(el);
+  });
+}
+
+async function select(name){CUR=name;await loadSongs();await loadDetail();}
+
+async function loadDetail(){
+  if(!CUR)return;
+  DET=await getJSON('/api/song?song='+encodeURIComponent(CUR));
+  render();
+}
+
+/* ---------------- the song page ---------------- */
+function render(){
+  const d=DET, c=d.config;
+  const themeOpts=THEMES.map(t=>`<option value="${t.name}" ${c.theme===t.name?'selected':''}>${t.display}</option>`).join('');
+  const bg=(typeof c.background_image==='string')?c.background_image:'';
+  $('#content').innerHTML=`
+  <div class="card">
+    <h2>1 &nbsp;Your song file</h2>
+    <p class="hint">The audio you want to make a video for. One file per song.</p>
+    ${d.audio
+      ? `<div class="row"><b>${d.audio}</b><span class="chip ok">${fmt(d.duration||0)}</span>
+         <button id="revealBtn">Show in Finder</button></div>
+         <audio controls style="width:100%;margin-top:10px" src="/songs/${encodeURIComponent(d.name)}/${encodeURIComponent(d.audio)}"></audio>`
+      : ''}
+    <div class="drop" id="audioDrop" style="margin-top:12px">
+      ${d.audio?'Drop a different file here to replace it':'Drop your mp3 / wav / m4a here, or click to choose'}
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>2 &nbsp;The words</h2>
+    <p class="hint">One lyric line per line, exactly as you want it on screen.
+      Leave a blank line between sections. Write the mukhda <b>once</b> — repeats are found for you.
+      You can also write <b>[मुखड़ा]</b> or <b>[अंतरा 1]</b> on a line of its own.</p>
+    <textarea id="lyrics" spellcheck="false">${(d.lyrics||'').replace(/</g,'&lt;')}</textarea>
+    <div class="row" style="margin-top:10px">
+      <button class="primary" id="saveLyrics">Save words</button>
+      <button id="wordsBtn">Get a rough draft from the song</button>
+      <span class="hint" style="margin:0">(listens and writes down roughly what it hears, for you to correct)</span>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>3 &nbsp;How it should look</h2>
+    <div class="row2">
+      <div>
+        <label>Background</label>
+        <select id="bgMode">
+          <option value="theme" ${!bg?'selected':''}>Drawn scenes (a theme)</option>
+          <option value="image" ${bg?'selected':''}>My own picture</option>
+        </select>
+      </div>
+      <div>
+        <label>Shape</label>
+        <select id="format">
+          <option value="youtube" ${c.format==='youtube'?'selected':''}>Wide — YouTube (1920×1080)</option>
+          <option value="shorts" ${c.format==='shorts'?'selected':''}>Tall — Shorts / Reels (1080×1920)</option>
+        </select>
+      </div>
+    </div>
+    <div id="themeBox" style="display:${bg?'none':'block'}">
+      <label>Which theme</label>
+      <select id="theme">${themeOpts}</select>
+      <label>How much the background moves</label>
+      <select id="motion">
+        <option value="calm" ${c.motion==='calm'?'selected':''}>Calm — flames and flags only (recommended)</option>
+        <option value="still" ${c.motion==='still'?'selected':''}>Still — nothing moves</option>
+        <option value="full" ${c.motion==='full'?'selected':''}>Lively — camera moves, everything on the beat</option>
+      </select>
+    </div>
+    <div id="imageBox" style="display:${bg?'block':'none'}">
+      <div class="drop" id="imgDrop">Drop a picture here, or click to choose</div>
+      <div class="thumbs" id="thumbs"></div>
+      <div class="row2">
+        <div><label>Blur — <span id="blurV">${c.background_blur||0}</span></label>
+          <input type="range" id="blur" min="0" max="40" step="1" value="${c.background_blur||0}" style="width:100%">
+          <div class="hint" style="margin:0">0 keeps a picture of the deity clear. Use blur for scenery.</div></div>
+        <div><label>Darken — <span id="dimV">${c.background_dim ?? 0.32}</span></label>
+          <input type="range" id="dim" min="0" max="0.7" step="0.02" value="${c.background_dim ?? 0.32}" style="width:100%">
+          <div class="hint" style="margin:0">More darkening makes the words easier to read.</div></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>4 &nbsp;Title and credits</h2>
+    <div class="row2">
+      <div><label>Title on screen</label><input type="text" id="title" value="${esc(c.title)}"></div>
+      <div><label>Shown under the title</label><input type="text" id="singer" value="${esc(c.singer)}"></div>
+    </div>
+    <label>Credits at the end — one per line</label>
+    <textarea id="credits" style="min-height:96px">${esc((c.credits||[]).join('\n'))}</textarea>
+    <div class="row" style="margin-top:10px"><button class="primary" id="saveCfg">Save settings</button></div>
+  </div>
+
+  <div class="card">
+    <h2>4b &nbsp;Your channel</h2>
+    <p class="hint">Your logo and channel name, shown on the video.</p>
+    <div class="row2">
+      <div>
+        <label>Channel name</label>
+        <input type="text" id="channel" value="${esc(c.channel_name)}" placeholder="@yourchannel">
+      </div>
+      <div>
+        <label>Where the small mark sits</label>
+        <select id="corner">
+          ${['top-right','top-left','bottom-right','bottom-left'].map(k=>
+            `<option value="${k}" ${(c.watermark_corner||'top-right')===k?'selected':''}>${k.replace('-',' ')}</option>`).join('')}
+        </select>
+      </div>
+    </div>
+    <div class="row" style="margin-top:12px;align-items:flex-start">
+      <div style="flex:1;min-width:220px">
+        <div class="drop" id="logoDrop">${d.logo?'Drop a different logo here':'Drop your channel logo here, or click to choose'}</div>
+      </div>
+      ${d.logo?`<div class="thumb sel" style="width:120px"><img src="/songs/${encodeURIComponent(d.name)}/${encodeURIComponent(d.logo)}" style="height:72px;object-fit:contain;background:#0E0905"><div class="nm">${esc(d.logo)}</div></div>`:''}
+    </div>
+    <div class="row" style="margin-top:12px">
+      <label style="margin:0"><input type="checkbox" id="lgTitle" ${c.logo_on_title!==false?'checked':''}> on the opening card</label>
+      <label style="margin:0"><input type="checkbox" id="lgCredits" ${c.logo_on_credits!==false?'checked':''}> on the end card</label>
+      <label style="margin:0"><input type="checkbox" id="lgMark" ${c.logo_watermark!==false?'checked':''}> small mark all through</label>
+      <label style="margin:0"><input type="checkbox" id="lgThumb" ${c.logo_on_thumbnail!==false?'checked':''}> on the thumbnail</label>
+    </div>
+    <label>How see-through the small mark is — <span id="wmV">${c.watermark_opacity ?? 0.55}</span></label>
+    <input type="range" id="wmOp" min="0.15" max="1" step="0.05" value="${c.watermark_opacity ?? 0.55}" style="width:260px">
+  </div>
+
+  <div class="card">
+    <h2>5 &nbsp;Make the video</h2>
+    <p class="hint">Do these in order. Each one tells you when it has finished.</p>
+    <div class="steps">
+      <button id="syncBtn">① Find the timing</button>
+      <button id="fixBtn">② Fix the timing by tapping</button>
+      <button id="livePrev">▶ Watch it now (no render)</button>
+      <button id="prevBtn">③ 30-second test</button>
+      <button class="go" id="makeBtn">④ Make the full video</button>
+    </div>
+    <div class="row" style="margin-top:8px">
+      <label style="margin:0;font-size:12.5px">
+        <input type="checkbox" id="carefulChk"> careful mode &mdash; slower, cleaner separation for a difficult song</label>
+    </div>
+    <div class="sec" id="status"></div>
+    <div class="row" style="margin-top:10px;align-items:center">
+      <span class="hint" style="margin:0">All lines a little early or late?</span>
+      <button class="shift" data-by="-0.20">◀ 200ms</button>
+      <button class="shift" data-by="-0.05">◀ 50ms</button>
+      <button class="shift" data-by="0.05">50ms ▶</button>
+      <button class="shift" data-by="0.20">200ms ▶</button>
+      <span class="chip" id="shiftNow"></span>
+    </div>
+    ${(d.lines||[]).filter(l=>l.check).length ? `
+      <div class="warnbox" style="background:#2A2410;border-color:#6B5A2A;color:#F0E4BC">
+        <b>${(d.lines||[]).filter(l=>l.check).length} line(s) worth checking by ear</b>
+        &mdash; everything else was locked onto the audio.
+        <div style="margin-top:8px">
+        ${(d.lines||[]).filter(l=>l.check).map(l=>`
+          <div class="miss" style="border-top:1px solid #4A3E1E;padding:6px 0">
+            <button class="jump" data-at="${Math.max(0,l.start-1.5).toFixed(2)}"
+              style="padding:3px 9px;font-size:12px">${fmt(l.start)}</button>
+            <span style="flex:1">${esc(l.text)}</span>
+            <span class="chip" style="color:#D9B86A">${Math.round(l.confidence)}%</span>
+          </div>
+          <div class="hint" style="margin:0 0 4px 64px;font-size:11.5px">${esc(l.why)}</div>`).join('')}
+        </div>
+      </div>` : `<div class="hint" style="margin-top:10px;color:#9ED29A">
+        Every line was locked onto the audio &mdash; nothing flagged for checking.</div>`}
+    ${d.missing && d.missing.length ? `<div class="warnbox"><b>${d.missing.length} line(s) could not be found in the song:</b><br>${d.missing.map(x=>esc(x)).join('<br>')}<br>Use “Fix the timing by tapping” and the <b>Add here</b> button.</div>`:''}
+    <div class="row" style="margin-top:12px">
+      ${d.video?`<button id="playBtn">Play the video</button>`:''}
+      ${d.preview?`<button id="playPrev">Play the 30-second test</button>`:''}
+      <button id="folderBtn">Open the folder</button>
+      <button id="renameBtn">Rename</button>
+      <button id="dupBtn">Duplicate</button>
+      <button id="cleanBtn">Free up space</button>
+      <button id="delBtn" style="border-color:#6B3A2A;color:#E8BFAE">Delete song</button>
+    </div>
+  </div>`;
+  wire();
+}
+function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;');}
+
+/* ---------------- wiring ---------------- */
+function wire(){
+  const d=DET, c=d.config;
+  const bg=(typeof c.background_image==='string')?c.background_image:'';
+
+  // status line
+  const st=$('#status');
+  if(st){
+    let bits=[];
+    bits.push(d.placed?`<b>${d.placed}</b> lines placed on the timeline`:'not timed yet');
+    if(d.sections&&d.sections.length)bits.push(`<b>${d.sections.length}</b> sections`);
+    if(d.video)bits.push('video made');
+    st.innerHTML=bits.join(' &nbsp;·&nbsp; ');
+  }
+
+  // uploads
+  dropZone($('#audioDrop'),'audio');
+  dropZone($('#imgDrop'),'image');
+
+  // picture thumbnails
+  const tb=$('#thumbs');
+  if(tb){
+    tb.innerHTML='';
+    d.images.filter(f=>f!=='thumbnail.jpg').forEach(f=>{
+      const el=document.createElement('div');
+      el.className='thumb'+(f===bg?' sel':'');
+      el.innerHTML=`<img src="/songs/${encodeURIComponent(d.name)}/${encodeURIComponent(f)}"><div class="nm">${esc(f)}</div>`;
+      el.onclick=async()=>{await post('/api/config?song='+encodeURIComponent(d.name),{background_image:f});
+        toast('picture chosen');await loadDetail();};
+      tb.appendChild(el);
+    });
+    if(!d.images.filter(f=>f!=='thumbnail.jpg').length)
+      tb.innerHTML='<div class="hint" style="margin:0">No pictures here yet.</div>';
+  }
+
+  const bm=$('#bgMode');
+  if(bm)bm.onchange=async()=>{
+    const useImg=bm.value==='image';
+    $('#themeBox').style.display=useImg?'none':'block';
+    $('#imageBox').style.display=useImg?'block':'none';
+    if(!useImg){await post('/api/config?song='+encodeURIComponent(d.name),{background_image:''});
+      toast('using the drawn scenes');await loadDetail();}
+  };
+  const blur=$('#blur'), dim=$('#dim');
+  if(blur)blur.oninput=()=>$('#blurV').textContent=blur.value;
+  if(blur)blur.onchange=async()=>{await post('/api/config?song='+encodeURIComponent(d.name),
+    {background_blur:+blur.value});toast('blur set to '+blur.value);};
+  if(dim)dim.oninput=()=>$('#dimV').textContent=dim.value;
+  if(dim)dim.onchange=async()=>{await post('/api/config?song='+encodeURIComponent(d.name),
+    {background_dim:+dim.value});toast('darkening set to '+dim.value);};
+
+  const th=$('#theme');
+  if(th)th.onchange=async()=>{await post('/api/config?song='+encodeURIComponent(d.name),{theme:th.value});toast('theme changed');};
+  const mo=$('#motion');
+  if(mo)mo.onchange=async()=>{await post('/api/config?song='+encodeURIComponent(d.name),{motion:mo.value});toast('movement changed');};
+  const fo=$('#format');
+  if(fo)fo.onchange=async()=>{await post('/api/config?song='+encodeURIComponent(d.name),{format:fo.value});toast('shape changed');};
+
+  $('#saveLyrics').onclick=async()=>{
+    const r=await fetch('/api/lyrics?song='+encodeURIComponent(d.name),
+      {method:'POST',headers:{'content-type':'text/plain; charset=utf-8'},body:$('#lyrics').value});
+    if(r.ok){toast('words saved');loadSongs();}else toast('could not save',true);
+  };
+  dropZone($('#logoDrop'),'logo');
+  const cfgSet=(k,v)=>post('/api/config?song='+encodeURIComponent(d.name),{[k]:v});
+  const ch=$('#channel'); if(ch)ch.onchange=()=>cfgSet('channel_name',ch.value).then(()=>toast('channel name saved'));
+  const co=$('#corner'); if(co)co.onchange=()=>cfgSet('watermark_corner',co.value).then(()=>toast('position saved'));
+  const wm=$('#wmOp'); if(wm){wm.oninput=()=>$('#wmV').textContent=wm.value;
+    wm.onchange=()=>cfgSet('watermark_opacity',+wm.value).then(()=>toast('saved'));}
+  [['lgTitle','logo_on_title'],['lgCredits','logo_on_credits'],
+   ['lgMark','logo_watermark'],['lgThumb','logo_on_thumbnail']].forEach(([id,key])=>{
+    const e=$('#'+id); if(e)e.onchange=()=>cfgSet(key,e.checked).then(()=>toast('saved'));
+  });
+
+  $('#saveCfg').onclick=async()=>{
+    await post('/api/config?song='+encodeURIComponent(d.name),{
+      title:$('#title').value, singer:$('#singer').value,
+      credits:$('#credits').value.split('\n').map(x=>x.trim()).filter(Boolean)});
+    toast('settings saved'); loadSongs();
+  };
+
+  const run=(action,args)=>async()=>{
+    try{await post('/api/job',{song:d.name,action,args:args||{}});
+      toast('started — watch the Jobs box');showJobs(true);}
+    catch(e){toast(e.message,true);}
+  };
+  const careful=()=>!!($('#carefulChk')&&$('#carefulChk').checked);
+  const sn=$('#shiftNow');
+  if(sn)sn.textContent=(d.shifted_by?((d.shifted_by>0?'+':'')+Math.round(d.shifted_by*1000)+' ms applied'):'not shifted');
+  $$('.shift').forEach(b=>b.onclick=async()=>{
+    try{
+      const r=await post('/api/shift',{song:d.name,seconds:+b.dataset.by});
+      toast('all lines moved '+(b.dataset.by>0?'later':'earlier')+' by '
+        +Math.abs(Math.round(b.dataset.by*1000))+' ms');
+      await loadDetail();
+    }catch(e){toast(e.message,true);}
+  });
+  $('#wordsBtn').onclick=run('words');
+  $('#syncBtn').onclick=()=>run('sync',{careful:careful()})();
+  $('#prevBtn').onclick=run('preview',{seconds:30});
+  const lp=$('#livePrev');
+  if(lp)lp.onclick=()=>{
+    if(!d.placed){toast('find the timing first',true);return;}
+    window.open('/lib/preview.html?song='+encodeURIComponent(d.name),'_blank');
+  };
+  $('#makeBtn').onclick=async()=>{
+    if(!confirm('Make the full video?\n\nThis takes about 2 minutes for every minute of song, and your Mac will feel slower while it works.'))return;
+    run('render')();
+  };
+  $('#fixBtn').onclick=()=>{
+    window.open('/lib/editor.html?song=songs/'+encodeURIComponent(d.name),'_blank');
+  };
+  $$('.jump').forEach(b=>b.onclick=()=>{
+    window.open('/lib/editor.html?song=songs/'+encodeURIComponent(d.name)
+      +'&at='+b.dataset.at,'_blank');
+  });
+  const f=$('#folderBtn'); if(f)f.onclick=()=>fetch('/api/reveal?song='+encodeURIComponent(d.name),{method:'POST'});
+  const rn=$('#renameBtn'); if(rn)rn.onclick=async()=>{
+    const to=prompt('New name for this song folder',d.name); if(!to)return;
+    try{const r=await post('/api/library',{do:'rename',song:d.name,to});
+      CUR=r.name; toast('renamed'); await loadSongs(); await loadDetail();}
+    catch(e){toast(e.message,true);}
+  };
+  const dp=$('#dupBtn'); if(dp)dp.onclick=async()=>{
+    const to=prompt('Name for the copy (lyrics and settings are copied, the video is not)',d.name+'-2');
+    if(!to)return;
+    try{const r=await post('/api/library',{do:'duplicate',song:d.name,to});
+      CUR=r.name; toast('copied'); await loadSongs(); await loadDetail();}
+    catch(e){toast(e.message,true);}
+  };
+  const cl=$('#cleanBtn'); if(cl)cl.onclick=async()=>{
+    const r=await post('/api/cleanup',{song:d.name});
+    toast(r.freed_mb+' MB freed (rebuilt automatically when needed)');
+    await loadDetail();
+  };
+  const dl=$('#delBtn'); if(dl)dl.onclick=async()=>{
+    if(!confirm('Move "'+d.name+'" to the Trash?\n\nEverything in it goes - the song, the words, the timings and the video.\nYou can get it back from the Trash until you empty it.'))return;
+    try{await post('/api/library',{do:'delete',song:d.name});
+      toast('moved to the Trash'); CUR=null;
+      $('#content').innerHTML='<div class="empty">Choose a song on the left.</div>';
+      await loadSongs();}
+    catch(e){toast(e.message,true);}
+  };
+  const p=$('#playBtn'); if(p)p.onclick=()=>fetch('/api/reveal?song='+encodeURIComponent(d.name)+'&what='+encodeURIComponent(d.video),{method:'POST'});
+  const pv=$('#playPrev'); if(pv)pv.onclick=()=>fetch('/api/reveal?song='+encodeURIComponent(d.name)+'&what=preview.mp4',{method:'POST'});
+  const rv=$('#revealBtn'); if(rv)rv.onclick=()=>fetch('/api/reveal?song='+encodeURIComponent(d.name),{method:'POST'});
+}
+
+function dropZone(el,kind){
+  if(!el)return;
+  const pick=()=>{const i=document.createElement('input');i.type='file';
+    i.accept=kind==='audio'?'audio/*':'image/*';
+    i.onchange=()=>i.files[0]&&upload(i.files[0],kind);i.click();};
+  el.onclick=pick;
+  el.ondragover=e=>{e.preventDefault();el.classList.add('over');};
+  el.ondragleave=()=>el.classList.remove('over');
+  el.ondrop=e=>{e.preventDefault();el.classList.remove('over');
+    if(e.dataTransfer.files[0])upload(e.dataTransfer.files[0],kind);};
+}
+async function upload(file,kind){
+  const el=$('#'+(kind==='audio'?'audioDrop':kind==='logo'?'logoDrop':'imgDrop'));
+  if(el)el.textContent='Copying '+file.name+' …';
+  const u='/api/upload?song='+encodeURIComponent(CUR)+'&kind='+kind+'&name='+encodeURIComponent(file.name);
+  const r=await fetch(u,{method:'POST',body:file});
+  const j=await r.json().catch(()=>({}));
+  if(!r.ok||j.error){toast(j.error||'upload failed',true);await loadDetail();return;}
+  toast(kind==='audio'?'song file added':'picture added');
+  if(kind==='image')await post('/api/config?song='+encodeURIComponent(CUR),{background_image:j.file});
+  if(kind==='logo')toast('logo added');
+  await loadSongs(); await loadDetail();
+}
+
+/* ---------------- jobs ---------------- */
+function showJobs(on){$('#jobs').classList.toggle('show',on!==undefined?on:!$('#jobs').classList.contains('show'));}
+$('#jobsBtn').onclick=()=>showJobs();
+$('#batchBtn').onclick=async()=>{
+  const what=prompt('Type  sync  to find the timing for every song that has none,\nor  render  to make the video for every song that has none.','sync');
+  if(!what)return;
+  const a=what.trim().toLowerCase();
+  if(a!=='sync'&&a!=='render'){toast('type sync or render',true);return;}
+  try{const r=await post('/api/batch',{action:a,only_needed:true});
+    if(!r.queued.length)toast('nothing needs doing - every song is up to date');
+    else{toast(r.queued.length+' song(s) queued'); showJobs(true);}
+  }catch(e){toast(e.message,true);}
+};
+$('#setBtn').onclick=async()=>{
+  const box=$('#settings');
+  if(box.classList.contains('show')){box.classList.remove('show');return;}
+  const d=await getJSON('/api/defaults');
+  const disk=await getJSON('/api/disk');
+  const v=d.defaults||{};
+  box.innerHTML='<b style="color:var(--gold)">Settings for every new song</b>'
+    +'<div class="hint" style="margin:6px 0 10px">A new song starts with these, so you set them once.</div>'
+    +'<label>Theme</label><select id="dTheme">'
+    +THEMES.map(t=>`<option value="${t.name}" ${v.theme===t.name?'selected':''}>${t.display}</option>`).join('')
+    +'</select>'
+    +'<label>Shape</label><select id="dFormat">'
+    +['youtube','shorts'].map(k=>`<option value="${k}" ${v.format===k?'selected':''}>${k==='youtube'?'Wide - YouTube':'Tall - Shorts'}</option>`).join('')
+    +'</select>'
+    +'<label>Background movement</label><select id="dMotion">'
+    +['calm','still','full'].map(k=>`<option value="${k}" ${v.motion===k?'selected':''}>${k}</option>`).join('')
+    +'</select>'
+    +'<label>Channel name</label><input type="text" id="dChannel" value="'+esc(v.channel_name||'')+'">'
+    +'<div class="row" style="margin-top:12px">'
+    +'<button class="primary" id="dSave">Save</button>'
+    +'<button id="dAll">Save and apply to every song</button></div>'
+    +'<div class="hint" style="margin-top:12px;border-top:1px solid var(--line);padding-top:10px">'
+    +'Working files are using <b>'+disk.work_mb+' MB</b>. They are rebuilt when needed.</div>'
+    +'<div class="row" style="margin-top:8px"><button id="dClean">Free up that space</button></div>'
+    +'<div class="hint" style="margin-top:14px;border-top:1px solid var(--line);padding-top:10px">'
+    +'If anything ever looks wrong, run the checks. They go through the timing of '
+    +'every song, the themes and the pages, and say plainly what is broken.</div>'
+    +'<div class="row" style="margin-top:8px"><button id="dCheck">Check everything</button></div>'
+    +'<div class="hint" style="margin-top:14px;color:#6E5633">Lyric Video Studio '
+    +'<span id="dVer">...</span></div>';
+  box.classList.add('show');
+  const gather=()=>({theme:$('#dTheme').value,format:$('#dFormat').value,
+    motion:$('#dMotion').value,channel_name:$('#dChannel').value});
+  $('#dSave').onclick=async()=>{await post('/api/defaults',gather());toast('saved');};
+  $('#dAll').onclick=async()=>{
+    if(!confirm('Apply these to EVERY existing song as well?'))return;
+    const r=await post('/api/defaults',Object.assign(gather(),{apply_to_all:true}));
+    toast('applied to '+r.applied_to+' song(s)'); if(CUR)await loadDetail();
+  };
+  getJSON('/api/version').then(v=>{const e=$('#dVer'); if(e)e.textContent='version '+v.version;});
+  $('#dCheck').onclick=async()=>{
+    try{await post('/api/job',{action:'selfcheck'});
+      toast('checking - watch the Jobs panel'); box.classList.remove('show'); showJobs(true);}
+    catch(e){toast(e.message,true);}
+  };
+  $('#dClean').onclick=async()=>{
+    const r=await post('/api/cleanup',{});
+    toast(r.freed_mb+' MB freed'); box.classList.remove('show');
+  };
+};
+async function pollJobs(){
+  try{
+    const d=await getJSON('/api/jobs');
+    const active=d.jobs.filter(j=>j.state==='running'||j.state==='waiting');
+    const before=JOBS.map(j=>j.id+':'+j.state).join(',');
+    JOBS=d.jobs;
+    if(active.length)showJobs(true);
+    const box=$('#jobs');
+    box.innerHTML=d.jobs.slice().reverse().slice(0,8).map(j=>{
+      const names={words:'Rough draft of the words',sync:'Finding the timing',
+                   preview:'30-second test',render:'Making the full video'};
+      return `<div class="job"><div class="t"><b>${names[j.action]||j.action}</b>
+        <span class="st ${j.state}">${j.state}</span></div>
+        <div class="hint" style="margin:0;font-size:11.5px">${esc(j.song)}</div>
+        <div class="bar"><i style="width:${j.percent}%"></i></div>
+        <div class="msg">${esc(j.message||'')}</div>
+        ${j.state==='running'||j.state==='waiting'?`<button style="margin-top:6px;padding:4px 10px;font-size:12px" onclick="stopJob(${j.id})">Stop</button>`:''}
+        </div>`;}).join('') || '<div class="hint" style="margin:0">Nothing running.</div>';
+    const after=JOBS.map(j=>j.id+':'+j.state).join(',');
+    if(before&&before!==after){
+      const justDone=d.jobs.filter(j=>['done','failed'].includes(j.state));
+      if(justDone.length){await loadSongs();if(CUR)await loadDetail();}
+    }
+  }catch(e){}
+  setTimeout(pollJobs,1500);
+}
+async function stopJob(id){await post('/api/job/stop',{id});}
+
+/* ---------------- new song ---------------- */
+$('#newBtn').onclick=async()=>{
+  const name=prompt('Name for the song folder\n(letters, numbers and dashes — e.g. mhara-baba-ramdev)');
+  if(!name)return;
+  try{const r=await post('/api/create',{name});
+    toast('song created'); CUR=r.name; await loadSongs(); await loadDetail();
+    window.scrollTo(0,0);}
+  catch(e){toast(e.message,true);}
+};
+
+loadSongs().then(()=>{const r=SONGS.filter(s=>!s.is_template);if(r.length)select(r[0].name);});
+pollJobs();
+</script>
+</body></html>

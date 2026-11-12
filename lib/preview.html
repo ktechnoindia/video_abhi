@@ -1,0 +1,239 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Preview</title>
+<link rel="stylesheet" href="fonts.css">
+<style>
+  :root{--bg:#120C07;--panel:#1D1409;--line:#46311A;--gold:#FFD978;--gold2:#E8B23A;
+        --cream:#FFF4DC;--dim:#B2946A}
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;background:var(--bg);color:var(--cream);overflow:hidden;
+    font-family:"LVMukta","LVNotoSans",-apple-system,system-ui,sans-serif}
+  body{display:flex;flex-direction:column}
+  header{display:flex;align-items:center;gap:14px;padding:10px 18px;
+    background:linear-gradient(180deg,#32200C,#1A1106);border-bottom:2px solid var(--gold2)}
+  header h1{margin:0;font-size:17px;color:var(--gold);font-weight:800}
+  header .sub{color:var(--dim);font-size:12.5px}
+  .grow{flex:1}
+  #stageWrap{flex:1;display:flex;align-items:center;justify-content:center;
+    min-height:0;padding:14px;background:#0C0804}
+  #stage{background:#000;box-shadow:0 10px 40px rgba(0,0,0,.6);transform-origin:center}
+  #bar{padding:12px 18px 16px;background:#1A1108;border-top:1px solid var(--line)}
+  #track{height:34px;background:#120B05;border-radius:7px;position:relative;cursor:pointer;
+    overflow:hidden}
+  #played{position:absolute;inset:0 auto 0 0;background:linear-gradient(90deg,#8A4A12,#F79B2E);width:0}
+  #marks{position:absolute;inset:0;pointer-events:none}
+  .mk{position:absolute;top:0;bottom:0;width:2px;background:rgba(255,217,120,.5)}
+  .mk.chk{background:#E8C86A;width:3px}
+  .sec{position:absolute;top:0;bottom:0;border-left:1px solid rgba(255,255,255,.18)}
+  .sec span{position:absolute;top:2px;left:4px;font-size:9.5px;color:rgba(255,244,220,.65);
+    white-space:nowrap}
+  #head{position:absolute;top:-3px;bottom:-3px;width:3px;background:#FFF;box-shadow:0 0 8px #FFF}
+  .ctl{display:flex;align-items:center;gap:10px;margin-top:11px;flex-wrap:wrap}
+  button{font-family:inherit;font-size:14px;font-weight:700;border-radius:9px;
+    border:1px solid var(--line);background:#271A0C;color:var(--cream);padding:9px 15px;cursor:pointer}
+  button:hover{background:#3A2812;border-color:var(--gold2)}
+  button.primary{background:linear-gradient(180deg,#F79B2E,#D9700F);color:#241200;border-color:#F8C06A}
+  .time{font-variant-numeric:tabular-nums;color:var(--gold);font-size:15px;min-width:124px}
+  .hint{color:var(--dim);font-size:12px}
+  #err{padding:40px;text-align:center;color:#F0BAA8;line-height:1.7}
+  kbd{background:#3A2812;border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;
+    padding:1px 6px;font-size:12px;font-family:ui-monospace,monospace;color:var(--gold)}
+</style>
+</head><body>
+<header>
+  <h1>Preview</h1>
+  <span class="sub" id="meta"></span>
+  <span class="grow"></span>
+  <span class="sub" id="fpsNote"></span>
+</header>
+<div id="stageWrap"><canvas id="stage" width="1920" height="1080"></canvas></div>
+<div id="bar">
+  <div id="track"><div id="played"></div><div id="marks"></div><div id="head"></div></div>
+  <div class="ctl">
+    <button class="primary" id="play">▶ Play</button>
+    <span class="time" id="clock">0:00 / 0:00</span>
+    <button id="b10">↶ 10s</button>
+    <button id="f10">10s ↷</button>
+    <button id="prevL">◀ line</button>
+    <button id="nextL">line ▶</button>
+    <button id="nextChk">Next line to check</button>
+    <button id="qual">Quality: smooth</button>
+    <span class="hint">This is the real thing — exactly what the finished video will look like.</span>
+  </div>
+  <div class="hint" style="margin-top:8px">
+    <kbd>Space</kbd> play / pause &nbsp;·&nbsp; <kbd>←</kbd><kbd>→</kbd> jump a line &nbsp;·&nbsp;
+    gold marks on the bar are lines flagged for checking
+  </div>
+</div>
+<audio id="audio" preload="auto"></audio>
+<script src="art.js"></script>
+<script src="art-temple.js"></script>
+<script src="art-figures.js"></script>
+<script src="art-fx.js"></script>
+<script src="lyrics.js"></script>
+<script src="stage.js"></script>
+<script>
+const $ = s => document.querySelector(s);
+const audio = $('#audio');
+let PROJ = null, DUR = 0, LINES = [], FULL = null, SHARP = false;
+
+/* The scenes are written in terms of W and H, so drawing the whole thing
+   at half size is simply a smaller W and H - everything inside scales
+   with it. Four times fewer pixels per frame keeps playback smooth. */
+function scaled(p, k) {
+  const q = JSON.parse(JSON.stringify(p));
+  q.W = Math.round(p.W * k);
+  q.H = Math.round(p.H * k);
+  return q;
+}
+
+const fmt = s => { s = Math.max(0, s || 0);
+  return Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0'); };
+
+function loadTheme(theme, files) {
+  return new Promise((resolve, reject) => {
+    let i = 0;
+    (function next() {
+      if (i >= files.length) return resolve();
+      const sc = document.createElement('script');
+      sc.src = '../themes/' + theme + '/scenes/' + files[i];
+      sc.onload = () => { i++; next(); };
+      sc.onerror = () => reject(new Error('could not load ' + files[i]));
+      document.head.appendChild(sc);
+    })();
+  });
+}
+
+async function boot() {
+  const q = new URLSearchParams(location.search);
+  const song = q.get('song') || '';
+  let data;
+  try {
+    const r = await fetch('/api/project?song=' + encodeURIComponent(song));
+    if (!r.ok) throw new Error(await r.text());
+    data = await r.json();
+  } catch (e) {
+    document.body.innerHTML = '<div id="err">Could not load this song for preview.<br>'
+      + String(e.message || e) + '</div>';
+    return;
+  }
+  FULL = data.project;
+  PROJ = scaled(FULL, 0.5);
+  LINES = PROJ.lines || [];
+  DUR = PROJ.duration || 0;
+  $('#meta').textContent = (data.title || song) + '  ·  ' + fmt(DUR)
+    + '  ·  ' + PROJ.W + '×' + PROJ.H;
+
+  await loadTheme(PROJ.theme, data.theme.files || []);
+  await window.__fontsReady();
+  window.__init(PROJ);
+  if ((PROJ.background && PROJ.background.urls && PROJ.background.urls.length)
+      || (PROJ.brand && PROJ.brand.logo)) {
+    const ok = await window.__loadBackgrounds();
+    if (ok && ok.ok === false) console.warn(ok.error);
+  }
+
+  audio.src = data.audio_url;
+  audio.addEventListener('loadedmetadata', () => { if (!DUR) DUR = audio.duration; });
+  fit(); marks(); frame();
+}
+
+function fit() {
+  const wrap = $('#stageWrap'), c = $('#stage');
+  const k = Math.min((wrap.clientWidth - 28) / PROJ.W, (wrap.clientHeight - 28) / PROJ.H);
+  c.style.width = Math.floor(PROJ.W * k) + 'px';
+  c.style.height = Math.floor(PROJ.H * k) + 'px';
+}
+
+async function setQuality(sharp) {
+  SHARP = sharp;
+  PROJ = sharp ? FULL : scaled(FULL, 0.5);
+  window.__init(PROJ);
+  if ((PROJ.background && PROJ.background.urls && PROJ.background.urls.length)
+      || (PROJ.brand && PROJ.brand.logo)) {
+    await window.__loadBackgrounds();
+  }
+  $('#qual').textContent = 'Quality: ' + (sharp ? 'sharp' : 'smooth');
+  fit(); last = -1;
+}
+window.addEventListener('resize', () => { if (PROJ) fit(); });
+
+function marks() {
+  const box = $('#marks'); box.innerHTML = '';
+  (PROJ.sections || []).forEach(s => {
+    if (!DUR) return;
+    const d = document.createElement('div');
+    d.className = 'sec'; d.style.left = (s.start / DUR * 100) + '%';
+    d.innerHTML = '<span>' + (s.label || s.kind) + '</span>';
+    box.appendChild(d);
+  });
+  LINES.forEach(l => {
+    if (!DUR) return;
+    const d = document.createElement('div');
+    d.className = 'mk' + (l.check ? ' chk' : '');
+    d.style.left = (l.start / DUR * 100) + '%';
+    if (l.check && l.why) d.title = l.text + ' — ' + l.why;
+    box.appendChild(d);
+  });
+}
+
+let last = -1, frames = 0, fpsT = performance.now();
+function frame() {
+  const t = audio.currentTime;
+  if (t !== last) {
+    try { window.renderFrame(t); } catch (e) { /* keep playing */ }
+    last = t;
+    frames++;
+  }
+  const pc = DUR ? (t / DUR * 100) : 0;
+  $('#played').style.width = pc + '%';
+  $('#head').style.left = pc + '%';
+  $('#clock').textContent = fmt(t) + ' / ' + fmt(DUR);
+  const now = performance.now();
+  if (now - fpsT > 1000) {
+    $('#fpsNote').textContent = frames + ' frames/sec on screen';
+    frames = 0; fpsT = now;
+  }
+  requestAnimationFrame(frame);
+}
+
+function seek(t) { audio.currentTime = Math.max(0, Math.min((DUR || 1) - 0.05, t)); }
+function toggle() {
+  if (audio.paused) { audio.play(); $('#play').textContent = '❚❚ Pause'; }
+  else { audio.pause(); $('#play').textContent = '▶ Play'; }
+}
+$('#play').onclick = toggle;
+$('#b10').onclick = () => seek(audio.currentTime - 10);
+$('#f10').onclick = () => seek(audio.currentTime + 10);
+$('#track').onclick = e => {
+  const r = $('#track').getBoundingClientRect();
+  seek((e.clientX - r.left) / r.width * DUR);
+};
+function hop(dir) {
+  const t = audio.currentTime;
+  const starts = LINES.map(l => l.start);
+  if (dir > 0) { const n = starts.find(s => s > t + 0.05); if (n !== undefined) seek(n - 0.3); }
+  else {
+    const p = [...starts].reverse().find(s => s < t - 0.6);
+    seek(p === undefined ? 0 : p - 0.3);
+  }
+}
+$('#qual').onclick = () => setQuality(!SHARP);
+$('#prevL').onclick = () => hop(-1);
+$('#nextL').onclick = () => hop(1);
+$('#nextChk').onclick = () => {
+  const flagged = LINES.filter(l => l.check);
+  if (!flagged.length) return;
+  const t = audio.currentTime;
+  const n = flagged.find(l => l.start > t + 0.2) || flagged[0];
+  seek(Math.max(0, n.start - 1.5));
+};
+document.addEventListener('keydown', e => {
+  if (e.key === ' ') { e.preventDefault(); toggle(); }
+  else if (e.key === 'ArrowRight') { e.preventDefault(); hop(1); }
+  else if (e.key === 'ArrowLeft') { e.preventDefault(); hop(-1); }
+});
+boot();
+</script>
+</body></html>

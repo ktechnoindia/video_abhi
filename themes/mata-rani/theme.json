@@ -1,0 +1,20 @@
+{
+  "name": "mata-rani",
+  "display": "Mata Rani / Sherawali Maa",
+  "font": "LVMukta",
+  "closing": "जय माता दी",
+  "files": ["00-mata-art.js", "01-mata.js", "02-mata.js"],
+  "assign": {
+    "intro":   ["parvat-mandir", "yatra-pahad"],
+    "mukhda":  ["sherawali-darbar", "phool-shringar", "sher-savari", "bhavan-aarti"],
+    "antara":  ["chunri-chadhava", "yatra-pahad", "kalash-sthapana", "garba-raat", "bhavan-aarti"],
+    "break":   ["akhand-jyot", "trishul-dhwaja", "kalash-sthapana", "parvat-mandir"],
+    "outro":   ["jai-mata-di"],
+    "credits": ["jai-mata-di"]
+  },
+  "thumbnail_scene": "sher-savari",
+  "thumbnail_t": 14.0,
+  "thumbnail_dim": 0.42,
+  "thumbnail_title_y": 0.21,
+  "notes": "Hindu devotional. Red and gold above all, with marigold and cream. Lion, trishul, chunri, akhand jyot. No crescents, no domes. The Mother is suggested through Her shringar rather than drawn as a detailed portrait."
+}

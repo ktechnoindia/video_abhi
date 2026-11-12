@@ -1,0 +1,20 @@
+{
+  "name": "krishna",
+  "display": "Krishna / Shyam of Vrindavan",
+  "font": "LVMukta",
+  "closing": "जय श्री कृष्ण",
+  "files": ["00-krishna-art.js", "01-krishna.js"],
+  "assign": {
+    "intro":   ["vrindavan-bhor", "gau-charan"],
+    "mukhda":  ["krishna-darbar", "govardhan", "raas-mandal", "jhula"],
+    "antara":  ["gau-charan", "yamuna-sandhya", "makhan-matki", "dahi-handi", "jhula"],
+    "break":   ["bansuri-dhun", "mor-pankh", "yamuna-sandhya", "makhan-matki"],
+    "outro":   ["jai-shree-krishna"],
+    "credits": ["jai-shree-krishna"]
+  },
+  "thumbnail_scene": "krishna-darbar",
+  "thumbnail_t": 7.5,
+  "thumbnail_dim": 0.42,
+  "thumbnail_title_y": 0.21,
+  "notes": "Hindu devotional. Peacock blue and teal with saffron pitambar, grove green and gold. Flute, mor pankh, cows, makhan matki, kadamb trees. Night uses a full moon, never a crescent."
+}

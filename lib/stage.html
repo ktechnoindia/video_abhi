@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="hi"><head><meta charset="utf-8">
+<title>LyricVideo stage</title>
+<link rel="stylesheet" href="fonts.css">
+<style>
+  html,body{margin:0;padding:0;background:#000;overflow:hidden}
+  #stage{display:block;background:#000}
+</style>
+</head><body>
+<canvas id="stage" width="1920" height="1080"></canvas>
+<script src="art.js"></script>
+<script src="art-temple.js"></script>
+<script src="art-figures.js"></script>
+<script src="art-fx.js"></script>
+<script src="lyrics.js"></script>
+<script src="stage.js"></script>
+<script>
+/* Theme scene files are injected by the renderer with __loadTheme(name). */
+window.__loadTheme = function (theme, files) {
+  return new Promise(function (resolve, reject) {
+    var i = 0;
+    (function next() {
+      if (i >= files.length) return resolve(window.LV.sceneOrder.slice());
+      var s = document.createElement('script');
+      s.src = '../themes/' + theme + '/scenes/' + files[i];
+      s.onload = function () { i++; next(); };
+      s.onerror = function () { reject(new Error('could not load scene file ' + files[i])); };
+      document.head.appendChild(s);
+    })();
+  });
+};
+</script>
+</body></html>

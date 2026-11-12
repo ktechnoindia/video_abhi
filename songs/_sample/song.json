@@ -1,0 +1,21 @@
+{
+  "title": "म्हारा बाबा रामदेव",
+  "subtitle": "",
+  "singer": "",
+  "credits": [
+    "स्वर : ",
+    "संगीत : ",
+    "शब्द : "
+  ],
+  "theme": "baba-ramdev",
+  "format": "youtube",
+  "karaoke": true,
+  "motion": "calm",
+  "background_image": "",
+  "background_blur": 24,
+  "background_dim": 0.32,
+  "title_card_seconds": 4.0,
+  "credits_seconds": 6.0,
+  "whisper_model": "small",
+  "language": "hi"
+}

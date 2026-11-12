@@ -1,0 +1,47 @@
+{
+ "name": "baba-ramdev",
+ "display": "Baba Ramdev Ji of Runicha (Ramdevra)",
+ "font": "LVMukta",
+ "closing": "जय बाबा री",
+ "files": [
+  "01-runicha.js",
+  "02-mela.js",
+  "03-closing.js"
+ ],
+ "assign": {
+  "intro": [
+   "runicha-dawn",
+   "khejri-path"
+  ],
+  "mukhda": [
+   "aarti",
+   "baba-lila",
+   "pushp-varsha",
+   "dhwaja-nritya"
+  ],
+  "antara": [
+   "jatru-yatra",
+   "kapde-ka-ghoda",
+   "bhajan-sandhya",
+   "parcha-bawdi",
+   "dwarkadhish"
+  ],
+  "break": [
+   "sarovar-diya",
+   "dwarkadhish",
+   "khejri-path",
+   "parcha-bawdi"
+  ],
+  "outro": [
+   "jai-baba-ri"
+  ],
+  "credits": [
+   "jai-baba-ri"
+  ]
+ },
+ "thumbnail_scene": "baba-lila",
+ "notes": "Hindu devotional. Saffron / red / gold / marigold / cream only. No crescent moons, no domes, no green-dominant palettes. Night scenes use a full moon or plain stars.",
+ "thumbnail_t": 15.6,
+ "thumbnail_dim": 0.42,
+ "thumbnail_title_y": 0.21
+}

@@ -1,0 +1,20 @@
+{
+  "name": "shiv",
+  "display": "Shiv / Bholenath",
+  "font": "LVMukta",
+  "closing": "हर हर महादेव",
+  "files": ["00-shiv-art.js", "01-shiv.js"],
+  "assign": {
+    "intro":   ["kailash-bhor", "shiv-parvat-path"],
+    "mukhda":  ["shivling-abhishek", "shiv-aarti", "tandav-light", "shiv-ratri"],
+    "antara":  ["kanwar-yatra", "nandi-darshan", "ganga-dhara", "bel-patra", "shiv-ratri"],
+    "break":   ["trishul-damru", "ganga-dhara", "bel-patra", "shiv-parvat-path"],
+    "outro":   ["har-har-mahadev"],
+    "credits": ["har-har-mahadev"]
+  },
+  "thumbnail_scene": "shivling-abhishek",
+  "thumbnail_t": 7.5,
+  "thumbnail_dim": 0.42,
+  "thumbnail_title_y": 0.21,
+  "notes": "Hindu devotional. Kailash white and blue-grey with saffron, gold and bel-patra green. Shivling, trishul, damru, Nandi, rudraksha, Ganga. Night scenes use a FULL moon, never a crescent."
+}
