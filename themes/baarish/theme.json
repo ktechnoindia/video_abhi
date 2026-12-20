@@ -1,0 +1,51 @@
+{
+ "name": "baarish",
+ "display": "Baarish — monsoon rain on the window",
+ "kind": "song",
+ "font": "LVBaloo",
+ "closing": "",
+ "files": [
+  "scenes.js"
+ ],
+ "assign": {
+  "intro": [
+   "baarish-intro"
+  ],
+  "mukhda": [
+   "baarish-chorus"
+  ],
+  "antara": [
+   "baarish-verse"
+  ],
+  "break": [
+   "baarish-break"
+  ],
+  "outro": [
+   "baarish-intro"
+  ],
+  "credits": [
+   "baarish-intro"
+  ]
+ },
+ "style": {
+  "anim": "drop",
+  "band": "glass",
+  "bandRGB": "10,20,32",
+  "accent": "#9CC9FF",
+  "textColor": "#F0F7FF",
+  "karaokeColor": "#8FD3FF",
+  "glowColor": "#6FB8FF",
+  "titleColors": [
+   "#FFFFFF",
+   "#CFE6FF",
+   "#7FB6F0"
+  ],
+  "overlayRGB": "8,16,28",
+  "weight": 700,
+  "om": false
+ },
+ "thumbnail_scene": "baarish-chorus",
+ "thumbnail_t": 6.0,
+ "thumbnail_dim": 0.35,
+ "thumbnail_title_y": 0.42
+}

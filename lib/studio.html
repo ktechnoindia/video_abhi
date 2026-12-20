@@ -94,6 +94,7 @@
   <button id="batchBtn">Do all songs</button>
   <button id="setBtn">Studio settings</button>
   <button id="jobsBtn">Jobs</button>
+  <button id="quitBtn" title="Stop the Studio. Open it again from the Lyric Video Studio app.">Close Studio</button>
 </header>
 <main>
   <div id="side">
@@ -110,6 +111,19 @@
 <script>
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 let SONGS=[], THEMES=[], CUR=null, DET=null, JOBS=[];
+const DRAFT_MARK='# कच्चा मसौदा';
+const isDraft=t=>(t||'').trimStart().startsWith(DRAFT_MARK);
+const hasWords=t=>(t||'').split('\n').some(l=>l.trim()&&!l.trim().startsWith('#'));
+/* words typed but not saved yet survive the page being redrawn */
+let UNSAVED=null;   // {song, based_on, text}
+
+/* the theme menu, in two groups so 24 looks are easy to scan */
+function themeMenu(cur){
+  const opt=t=>`<option value="${t.name}" ${cur===t.name?'selected':''}>${t.display}</option>`;
+  const grp=(label,kind)=>{const ts=THEMES.filter(t=>(t.kind||'devotional')===kind);
+    return ts.length?`<optgroup label="${label}">${ts.map(opt).join('')}</optgroup>`:'';};
+  return grp('Devotional — drawn scenes','devotional')+grp('Songs — moods and colours','song');
+}
 
 function toast(m,bad){const e=$('#toast');e.textContent=m;
   e.style.background=bad?'#4A2018':'#2A4A24';e.style.borderColor=bad?'#D96A4A':'#6FBF73';
@@ -147,15 +161,27 @@ async function select(name){CUR=name;await loadSongs();await loadDetail();}
 
 async function loadDetail(){
   if(!CUR)return;
+  const ta=$('#lyrics');
+  if(ta&&DET&&DET.name===CUR&&ta.value!==(DET.lyrics||''))
+    UNSAVED={song:CUR,based_on:DET.lyrics||'',text:ta.value};
   DET=await getJSON('/api/song?song='+encodeURIComponent(CUR));
   render();
+  if(UNSAVED&&UNSAVED.song===CUR){
+    const t2=$('#lyrics');
+    if(t2&&UNSAVED.text!==(DET.lyrics||'')){
+      t2.value=UNSAVED.text;
+      // the draft arrived while you were typing: it stays out of your way
+      if(DET.lyrics!==UNSAVED.based_on)toast('your typing is kept - press Save words to keep it');
+    }else UNSAVED=null;
+  }
 }
 
 /* ---------------- the song page ---------------- */
 function render(){
   const d=DET, c=d.config;
-  const themeOpts=THEMES.map(t=>`<option value="${t.name}" ${c.theme===t.name?'selected':''}>${t.display}</option>`).join('');
+  const themeOpts=themeMenu(c.theme);
   const bg=(typeof c.background_image==='string')?c.background_image:'';
+  const thTheme=THEMES.find(t=>t.name===c.theme)||{};
   $('#content').innerHTML=`
   <div class="card">
     <h2>1 &nbsp;Your song file</h2>
@@ -173,9 +199,28 @@ function render(){
   <div class="card">
     <h2>2 &nbsp;The words</h2>
     <p class="hint">One lyric line per line, exactly as you want it on screen.
-      Leave a blank line between sections. Write the mukhda <b>once</b> — repeats are found for you.
-      You can also write <b>[मुखड़ा]</b> or <b>[अंतरा 1]</b> on a line of its own.</p>
+      Leave a blank line between sections, and write <b>[मुखड़ा]</b> or <b>[अंतरा 1]</b> on a line of its own if you like.<br>
+      <b>Most accurate:</b> paste the whole song top to bottom <b>exactly as it is sung</b>, every repeat written out —
+      then no line can be skipped or put in the wrong place.
+      <b>Quicker:</b> write the mukhda just <b>once</b> and the repeats are found for you.</p>
+    ${d.listening?`<div class="warnbox" style="background:#1E2A22;border-color:#3E6B4A;color:#DDF2E2">
+        <b>Listening to the song…</b> The words it hears will appear here in a minute or two.
+        You can carry on with the other steps meanwhile.</div>`:''}
+    ${isDraft(d.lyrics)?`<div class="warnbox" style="background:#2A2410;border-color:#6B5A2A;color:#F0E4BC">
+        <b>This is a rough draft</b> written down by listening to the song. It will have mistakes,
+        especially in Marwari words. Correct it, write out every repeat as it is sung, delete the first
+        line (the one starting with #), then press <b>Save words</b>.
+        ${(d.unsure||[]).length?`<div style="margin-top:8px"><b>Words it was least sure of — listen to these first:</b><br>
+          ${d.unsure.map(w=>`<span class="chip" style="margin:3px 4px 0 0;display:inline-block">${esc(w.word)} · ${fmt(w.start)}</span>`).join('')}
+          <div class="hint" style="margin:6px 0 0">The song player in card 1 lets you jump to each time.</div></div>`:''}</div>`:''}
     <textarea id="lyrics" spellcheck="false">${(d.lyrics||'').replace(/</g,'&lt;')}</textarea>
+    ${(d.draft && !isDraft(d.lyrics) && !d.listening)?`
+      <details style="margin-top:8px"><summary class="hint" style="cursor:pointer">
+        A rough draft heard from the song is ready — ${hasWords(d.lyrics)?'show it':'<b>show it</b>'}</summary>
+        <pre style="white-space:pre-wrap;max-height:220px;overflow:auto;background:#0E0905;padding:10px;border-radius:8px">${esc(d.draft)}</pre>
+        <button id="useDraft">${hasWords(d.lyrics)?'Put the draft in the box instead':'Put the draft in the box'}</button>
+        <span class="hint" style="margin:0">(your words stay saved until you press Save words)</span>
+      </details>`:''}
     <div class="row" style="margin-top:10px">
       <button class="primary" id="saveLyrics">Save words</button>
       <button id="wordsBtn">Get a rough draft from the song</button>
@@ -266,6 +311,63 @@ function render(){
     </div>
     <label>How see-through the small mark is — <span id="wmV">${c.watermark_opacity ?? 0.55}</span></label>
     <input type="range" id="wmOp" min="0.15" max="1" step="0.05" value="${c.watermark_opacity ?? 0.55}" style="width:260px">
+  </div>
+
+  <div class="card">
+    <h2>4c &nbsp;The words on screen</h2>
+    <p class="hint">Changes show straight away in <b>▶ Watch it now</b> — try them there before making the video.</p>
+    <div class="row2">
+      <div>
+        <label>Lettering</label>
+        <select id="lyFont">
+          ${[['','The theme\'s own'],['LVMukta','Mukta — clean and bold'],['LVNotoSans','Noto Sans — plain'],
+             ['LVNotoSerif','Noto Serif — traditional'],['LVTiro','Tiro — like a printed book'],
+             ['LVKalam','Kalam — handwritten'],['LVAmita','Amita — calligraphy'],['LVYatra','Yatra — old film poster'],
+             ['LVRozha','Rozha — bold and dramatic'],['LVLaila','Laila — elegant'],['LVBaloo','Baloo — round and friendly'],
+             ['LVTeko','Teko — tall and modern'],['LVPoppins','Poppins — clean and modern'],['LVEczar','Eczar — film titles']].map(([v,t])=>
+            `<option value="${v}" ${(c.lyrics_font||'')===v?'selected':''}>${t}</option>`).join('')}
+        </select>
+      </div>
+      <div><label>Size — <span id="lySizeV">${Math.round((c.lyrics_size||1)*100)}%</span></label>
+        <input type="range" id="lySize" min="0.75" max="1.35" step="0.05" value="${c.lyrics_size||1}" style="width:100%"></div>
+    </div>
+    <div class="row2">
+      <div><label>Colour of the words</label>
+        <div class="row" style="margin:0"><input type="color" id="lyColor" value="${c.lyrics_color||thTheme.text_color||'#FFF8E7'}">
+          <button id="lyColorReset">theme's colour</button></div></div>
+      <div><label>Colour once a word is sung</label>
+        <div class="row" style="margin:0"><input type="color" id="kaColor" value="${c.karaoke_color||thTheme.karaoke_color||'#FFD978'}">
+          <button id="kaColorReset">theme's colour</button></div></div>
+    </div>
+    <label>Dark strip behind the words — <span id="bandV">${c.band_opacity ?? 0.84}</span></label>
+    <input type="range" id="band" min="0" max="1" step="0.04" value="${c.band_opacity ?? 0.84}" style="width:260px">
+    <div class="hint" style="margin:0">Less strip shows more of the picture; more strip makes the words easier to read.</div>
+  </div>
+
+  <div class="card">
+    <h2>4d &nbsp;Thumbnail</h2>
+    <p class="hint">The picture people see on YouTube before they click. Made with the full video, or on its own here.</p>
+    <div class="row" style="align-items:flex-start">
+      <div style="flex:1;min-width:240px">
+        ${bg?'':`<label>Picture</label>
+        <select id="thScene">
+          <option value="">The theme's choice${thTheme.thumbnail_scene?' ('+thTheme.thumbnail_scene+')':''}</option>
+          ${(thTheme.scenes||[]).map(s=>`<option value="${s}" ${c.thumbnail_scene===s?'selected':''}>${s}</option>`).join('')}
+        </select>`}
+        <label>Words on it</label>
+        <input type="text" id="thTitle" value="${esc(c.thumbnail_title||'')}" placeholder="${esc(c.title)}">
+        <label>Height of the words — <span id="thYV">${c.thumbnail_title_y ?? 'theme'}</span></label>
+        <input type="range" id="thY" min="0.1" max="0.85" step="0.01" value="${c.thumbnail_title_y ?? 0.22}" style="width:100%">
+        <label>Darken — <span id="thDimV">${c.thumbnail_dim ?? 'theme'}</span></label>
+        <input type="range" id="thDim" min="0" max="0.7" step="0.02" value="${c.thumbnail_dim ?? 0.45}" style="width:100%">
+        <div class="row" style="margin-top:10px"><button class="primary" id="thMake">Make the thumbnail</button></div>
+      </div>
+      <div style="width:320px;max-width:100%">
+        ${d.thumbnail
+          ? `<img src="/songs/${encodeURIComponent(d.name)}/${d.thumbnail}" style="width:100%;border-radius:8px;border:1px solid #3A2A1A">`
+          : '<div class="hint">No thumbnail yet.</div>'}
+      </div>
+    </div>
   </div>
 
   <div class="card">
@@ -383,7 +485,7 @@ function wire(){
   $('#saveLyrics').onclick=async()=>{
     const r=await fetch('/api/lyrics?song='+encodeURIComponent(d.name),
       {method:'POST',headers:{'content-type':'text/plain; charset=utf-8'},body:$('#lyrics').value});
-    if(r.ok){toast('words saved');loadSongs();}else toast('could not save',true);
+    if(r.ok){UNSAVED=null;toast('words saved');await loadSongs();await loadDetail();}else toast('could not save',true);
   };
   dropZone($('#logoDrop'),'logo');
   const cfgSet=(k,v)=>post('/api/config?song='+encodeURIComponent(d.name),{[k]:v});
@@ -408,6 +510,23 @@ function wire(){
       toast('started — watch the Jobs box');showJobs(true);}
     catch(e){toast(e.message,true);}
   };
+
+  const lf=$('#lyFont'); if(lf)lf.onchange=()=>cfgSet('lyrics_font',lf.value).then(()=>toast('lettering saved'));
+  const slider=(id,key,show)=>{const e=$('#'+id); if(!e)return;
+    e.oninput=()=>$('#'+id+'V').textContent=show?show(+e.value):e.value;
+    e.onchange=()=>cfgSet(key,+e.value).then(()=>toast('saved'));};
+  slider('lySize','lyrics_size',v=>Math.round(v*100)+'%');
+  slider('band','band_opacity');
+  slider('thY','thumbnail_title_y');
+  slider('thDim','thumbnail_dim');
+  [['lyColor','lyrics_color'],['kaColor','karaoke_color']].forEach(([id,key])=>{
+    const e=$('#'+id); if(!e)return;
+    e.onchange=()=>cfgSet(key,e.value.toUpperCase()).then(()=>toast('colour saved'));
+    $('#'+id+'Reset').onclick=()=>cfgSet(key,'').then(()=>{toast('back to the usual colour');loadDetail();});
+  });
+  const ts=$('#thScene'); if(ts)ts.onchange=()=>cfgSet('thumbnail_scene',ts.value).then(()=>toast('saved'));
+  const tt=$('#thTitle'); if(tt)tt.onchange=()=>cfgSet('thumbnail_title',tt.value.trim()).then(()=>toast('saved'));
+  $('#thMake').onclick=run('thumbnail');
   const careful=()=>!!($('#carefulChk')&&$('#carefulChk').checked);
   const sn=$('#shiftNow');
   if(sn)sn.textContent=(d.shifted_by?((d.shifted_by>0?'+':'')+Math.round(d.shifted_by*1000)+' ms applied'):'not shifted');
@@ -419,7 +538,10 @@ function wire(){
       await loadDetail();
     }catch(e){toast(e.message,true);}
   });
-  $('#wordsBtn').onclick=run('words');
+  $('#wordsBtn').onclick=async()=>{await run('words')();loadDetail();};
+  const ud=$('#useDraft');
+  if(ud)ud.onclick=()=>{$('#lyrics').value=DRAFT_MARK+' - गाने से सुनकर लिखा गया। शब्द ठीक करें, फिर यह पंक्ति हटा दें।\n\n'+d.draft;
+    toast('draft put in the box - press Save words to keep it');};
   $('#syncBtn').onclick=()=>run('sync',{careful:careful()})();
   $('#prevBtn').onclick=run('preview',{seconds:30});
   const lp=$('#livePrev');
@@ -489,6 +611,10 @@ async function upload(file,kind){
   const j=await r.json().catch(()=>({}));
   if(!r.ok||j.error){toast(j.error||'upload failed',true);await loadDetail();return;}
   toast(kind==='audio'?'song file added':'picture added');
+  if(kind==='audio'&&!hasWords(DET&&DET.lyrics)&&!hasWords($('#lyrics')&&$('#lyrics').value)){
+    try{await post('/api/job',{song:CUR,action:'words',args:{}});
+      toast('listening to the song for its words…');showJobs(true);}catch(e){}
+  }
   if(kind==='image')await post('/api/config?song='+encodeURIComponent(CUR),{background_image:j.file});
   if(kind==='logo')toast('logo added');
   await loadSongs(); await loadDetail();
@@ -516,7 +642,7 @@ $('#setBtn').onclick=async()=>{
   box.innerHTML='<b style="color:var(--gold)">Settings for every new song</b>'
     +'<div class="hint" style="margin:6px 0 10px">A new song starts with these, so you set them once.</div>'
     +'<label>Theme</label><select id="dTheme">'
-    +THEMES.map(t=>`<option value="${t.name}" ${v.theme===t.name?'selected':''}>${t.display}</option>`).join('')
+    +themeMenu(v.theme)
     +'</select>'
     +'<label>Shape</label><select id="dFormat">'
     +['youtube','shorts'].map(k=>`<option value="${k}" ${v.format===k?'selected':''}>${k==='youtube'?'Wide - YouTube':'Tall - Shorts'}</option>`).join('')
@@ -584,6 +710,20 @@ async function pollJobs(){
   setTimeout(pollJobs,1500);
 }
 async function stopJob(id){await post('/api/job/stop',{id});}
+
+$('#quitBtn').onclick=async()=>{
+  let r=await post('/api/quit',{});
+  if(r.busy){
+    if(!confirm(r.busy+' job(s) still running ('+r.what.join(', ')+').\n\n'
+      +'Closing the Studio stops them, and a stopped video has to be made again.\n\nClose anyway?'))return;
+    r=await post('/api/quit',{force:true});
+  }
+  document.body.innerHTML='<div style="max-width:520px;margin:18vh auto;text-align:center;font-size:18px;line-height:1.6">'
+    +'<h1 style="color:#FFD978">The Studio is closed</h1>'
+    +'<p>Your songs and settings are all saved.</p>'
+    +'<p>To open it again, click <b>Lyric Video Studio</b> in your Dock or Applications.</p>'
+    +'<p style="opacity:.7">You can close this tab.</p></div>';
+};
 
 /* ---------------- new song ---------------- */
 $('#newBtn').onclick=async()=>{

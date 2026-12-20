@@ -1,5 +1,6 @@
 """Shared paths, config loading and small helpers."""
 import json
+import re
 import os
 import shutil
 import subprocess
@@ -10,7 +11,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 # Bump this whenever something changes, and write what changed in
 # CHANGELOG.md. It is printed by every command and shown in the Studio, so
 # if a video ever comes out wrong you can tell which version made it.
-VERSION = '1.0'
+VERSION = '1.2'
 # Homebrew is not always on the PATH of a plain shell, and some libraries
 # (mlx-whisper among them) shell out to a bare "ffmpeg". Make sure the
 # folder holding ffmpeg is on the PATH for us and for everything we start.
@@ -85,9 +86,25 @@ DEFAULT_CONFIG = {
     'watermark_corner': 'top-right',   # top-right | top-left | bottom-right | bottom-left
     'watermark_size': 0.075, # fraction of the frame width
     'watermark_opacity': 0.55,
-    'whisper_model': 'small',
+    # how the words look - '' means "what the theme does"
+    'lyrics_font': '',       # LVMukta | LVNotoSans | LVNotoSerif | LVTiro
+    'lyrics_size': 1.0,      # 0.8 smaller ... 1.3 bigger
+    'lyrics_color': '',      # the words, e.g. "#FFF8E7" (cream)
+    'karaoke_color': '',     # a word once it is sung, e.g. "#FFD978" (gold)
+    'band_opacity': 0.84,    # the dark strip behind the words; 0 = none
+    # the YouTube thumbnail - '' / None means "what the theme does"
+    'thumbnail_scene': '',   # which drawn scene (ignored with a photo background)
+    'thumbnail_title': '',   # words on it; '' = the song title
+    'thumbnail_title_y': None,  # 0.1 near the top ... 0.85 near the bottom
+    'thumbnail_dim': None,   # 0 bright ... 0.7 dark
+    'whisper_model': 'turbo',   # measured best on sung Hindi / Marwari - see sync.transcribe
     'language': 'hi',
 }
+
+
+# the fonts bundled in fonts/ that can carry Devanagari lyrics
+LYRIC_FONTS = ('LVMukta', 'LVNotoSans', 'LVNotoSerif', 'LVTiro', 'LVKalam', 'LVAmita',
+               'LVYatra', 'LVRozha', 'LVLaila', 'LVBaloo', 'LVTeko', 'LVPoppins', 'LVEczar')
 
 
 def load_config(sd):
@@ -107,6 +124,15 @@ def load_config(sd):
         cfg['title'] = os.path.basename(sd).replace('-', ' ').replace('_', ' ').title()
     if cfg.get('motion') not in ('calm', 'still', 'full'):
         die('song.json: motion must be "calm", "still" or "full", not %r' % cfg.get('motion'))
+    if cfg.get('lyrics_font') and cfg['lyrics_font'] not in LYRIC_FONTS:
+        warn('song.json: lyrics_font %r is not one of %s - using the theme\'s font.'
+             % (cfg['lyrics_font'], ', '.join(LYRIC_FONTS)))
+        cfg['lyrics_font'] = ''
+    for k in ('lyrics_color', 'karaoke_color'):
+        if cfg.get(k) and not re.match(r'^#[0-9A-Fa-f]{6}$', str(cfg[k])):
+            warn('song.json: %s should look like "#FFD978", not %r - using the usual colour.'
+                 % (k, cfg[k]))
+            cfg[k] = ''
     if cfg['format'] not in ('youtube', 'shorts'):
         die("song.json: format must be \"youtube\" (wide) or \"shorts\" (tall), not %r" % cfg['format'])
     return cfg

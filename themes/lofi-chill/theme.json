@@ -1,0 +1,51 @@
+{
+ "name": "lofi-chill",
+ "display": "Lo-fi Chill — soft purple, slow and cosy",
+ "kind": "song",
+ "font": "LVBaloo",
+ "closing": "",
+ "files": [
+  "scenes.js"
+ ],
+ "assign": {
+  "intro": [
+   "lofi-chill-intro"
+  ],
+  "mukhda": [
+   "lofi-chill-chorus"
+  ],
+  "antara": [
+   "lofi-chill-verse"
+  ],
+  "break": [
+   "lofi-chill-break"
+  ],
+  "outro": [
+   "lofi-chill-intro"
+  ],
+  "credits": [
+   "lofi-chill-intro"
+  ]
+ },
+ "style": {
+  "anim": "wave",
+  "band": "glass",
+  "bandRGB": "25,15,45",
+  "accent": "#C9B6FF",
+  "textColor": "#FBF7FF",
+  "karaokeColor": "#FFC2E2",
+  "glowColor": "#B99CFF",
+  "titleColors": [
+   "#FBF7FF",
+   "#D9C8FF",
+   "#9E86E8"
+  ],
+  "overlayRGB": "25,15,45",
+  "weight": 600,
+  "om": false
+ },
+ "thumbnail_scene": "lofi-chill-chorus",
+ "thumbnail_t": 6.0,
+ "thumbnail_dim": 0.35,
+ "thumbnail_title_y": 0.42
+}

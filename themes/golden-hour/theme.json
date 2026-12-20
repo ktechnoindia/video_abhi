@@ -1,0 +1,51 @@
+{
+ "name": "golden-hour",
+ "display": "Golden Hour — warm evening sunlight",
+ "kind": "song",
+ "font": "LVEczar",
+ "closing": "",
+ "files": [
+  "scenes.js"
+ ],
+ "assign": {
+  "intro": [
+   "golden-hour-intro"
+  ],
+  "mukhda": [
+   "golden-hour-chorus"
+  ],
+  "antara": [
+   "golden-hour-verse"
+  ],
+  "break": [
+   "golden-hour-break"
+  ],
+  "outro": [
+   "golden-hour-intro"
+  ],
+  "credits": [
+   "golden-hour-intro"
+  ]
+ },
+ "style": {
+  "anim": "slide",
+  "band": "glass",
+  "bandRGB": "50,25,5",
+  "accent": "#FFD27A",
+  "textColor": "#FFF8EC",
+  "karaokeColor": "#FFC24A",
+  "glowColor": "#FFB02E",
+  "titleColors": [
+   "#FFF6DA",
+   "#FFD27A",
+   "#E89A2E"
+  ],
+  "overlayRGB": "45,22,5",
+  "weight": 700,
+  "om": false
+ },
+ "thumbnail_scene": "golden-hour-chorus",
+ "thumbnail_t": 6.0,
+ "thumbnail_dim": 0.35,
+ "thumbnail_title_y": 0.42
+}

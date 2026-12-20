@@ -1,0 +1,51 @@
+{
+ "name": "basant",
+ "display": "Basant — spring, yellow fields and butterflies",
+ "kind": "song",
+ "font": "LVBaloo",
+ "closing": "",
+ "files": [
+  "scenes.js"
+ ],
+ "assign": {
+  "intro": [
+   "basant-intro"
+  ],
+  "mukhda": [
+   "basant-chorus"
+  ],
+  "antara": [
+   "basant-verse"
+  ],
+  "break": [
+   "basant-break"
+  ],
+  "outro": [
+   "basant-intro"
+  ],
+  "credits": [
+   "basant-intro"
+  ]
+ },
+ "style": {
+  "anim": "pop",
+  "band": "glass",
+  "bandRGB": "60,40,0",
+  "accent": "#FFFFFF",
+  "textColor": "#FFFFFF",
+  "karaokeColor": "#FFF27A",
+  "glowColor": "#FFB800",
+  "titleColors": [
+   "#FFFFFF",
+   "#FFF2A8",
+   "#FFC400"
+  ],
+  "overlayRGB": "70,45,0",
+  "weight": 700,
+  "om": false
+ },
+ "thumbnail_scene": "basant-chorus",
+ "thumbnail_t": 6.0,
+ "thumbnail_dim": 0.35,
+ "thumbnail_title_y": 0.42
+}

@@ -615,3 +615,149 @@ def realign_run(wav, instances, lyric_lines, duration, min_score=0.40, log=None)
     if log and added:
         log('%d line(s) placed by re-laying the lines around them' % len(added))
     return instances, added
+
+
+# ----------------------------------------------------- the whole song at once
+CHUNK = 30.0            # seconds of audio the model looks at in one go
+CONTEXT = 2.0           # extra either side, so a chunk edge cuts no word
+
+
+def _emission(wav):
+    """The model's letter probabilities for the whole song.
+
+    Worked out 30 seconds at a time - over five minutes at once the model
+    would need several GB, more than an 8 GB Mac can spare.
+    """
+    import torch
+    model, _, _ = _load()
+    n, ch, ctx = wav.size(1), int(CHUNK * SR), int(CONTEXT * SR)
+    parts, pos = [], 0
+    with torch.inference_mode():
+        while pos < n:
+            a, b = max(0, pos - ctx), min(n, pos + ch + ctx)
+            em, _ = model(wav[:, a:b])
+            fps = em.size(1) / (b - a)
+            lo = int(round((pos - a) * fps))
+            hi = lo + int(round((min(n, pos + ch) - pos) * fps))
+            parts.append(em[0, lo:hi])
+            pos += ch
+    return torch.cat(parts).unsqueeze(0)
+
+
+def align_whole(wav, order, index_of, duration, log=None):
+    """Lay every sung line onto the song in one pass, in the order given.
+
+    `order` is the song written out as it is sung, repeats and all. Because
+    the lines go down as one chain, none can be skipped, swapped with its
+    neighbour or put into the wrong repeat - which is what goes wrong when
+    each line is looked for on its own. Between lines a wildcard soaks up
+    whatever is sung that the lyrics do not mention (an alaap, a shout).
+
+    Returns placed lines in the same shape the rest of sync uses.
+    """
+    import torch
+    import torchaudio
+    emission = _emission(wav)
+    ratio = wav.size(1) / emission.size(1)
+    star = emission.size(2) - 1
+    tok = _BUNDLE.get_dict()
+    words, owner, origs = [], [], []
+    tokens = [star]
+    for i, text in enumerate(order):
+        orig, rom = romanise_line(text)
+        origs.append(orig)
+        for w, r in zip(orig, rom):
+            ids = [tok[c] for c in r if c in tok]
+            if ids:
+                words.append((len(tokens), len(ids)))
+                owner.append(i)
+                tokens.extend(ids)
+        tokens.append(star)
+    ali, scores = torchaudio.functional.forced_align(
+        emission, torch.tensor([tokens], dtype=torch.int32), blank=0)
+    spans = torchaudio.functional.merge_tokens(ali[0], scores[0].exp())
+    # spans[k] is token k: merge_tokens keeps every non-blank token, in order
+    res = [[] for _ in order]
+    for (k, ln), o in zip(words, owner):
+        sp = spans[k:k + ln]
+        tot = sum(s.end - s.start for s in sp) or 1
+        sc = sum(s.score * (s.end - s.start) for s in sp) / tot
+        res[o].append((sp[0].start * ratio / SR, sp[-1].end * ratio / SR, float(sc)))
+    inst = []
+    for i, text in enumerate(order):
+        if not res[i]:
+            continue
+        orig = [w for w in origs[i]][:len(res[i])]
+        wds = _tidy_words(res[i], orig)
+        fit = _mean(r[2] for r in res[i])
+        inst.append({
+            'line_index': index_of(text),
+            'text': text,
+            'start': wds[0]['start'],
+            'end': round(min(duration, max(wds[-1]['end'], wds[0]['start'] + 0.6)), 3),
+            'words': [{'w': w['w'], 'start': w['start'], 'end': w['end']} for w in wds],
+            'fit': round(fit, 3),
+            # the raw fit runs 0 to about 0.45 on clean singing; this puts
+            # it on the same 0-100 footing as the line-by-line scores
+            'confidence': round(min(100.0, fit / FIT_GOOD * 100), 1),
+            'aligned': True,
+            'whole': True,
+        })
+    if log:
+        log('%d sung lines laid onto the song in one pass, in your order' % len(inst))
+    return inst
+
+
+FIT_GOOD = 0.40
+
+
+SQUEEZED = 0.26         # seconds per word - nobody sings faster than this
+
+
+def relay_squeezed(wav, inst, duration, log=None):
+    """Fix a line the one-pass alignment squeezed into a fraction of a second.
+
+    That happens when the wildcard between lines swallows real singing:
+    the line before stretches, and this one is crammed in after it. Laying
+    this line and the two before it down again inside the stretch up to
+    the next line - with no wildcard this time - leaves the singing nowhere
+    to go but onto the words.
+    """
+    inst = sorted(inst, key=lambda x: x['start'])
+    fixed = 0
+    for i, it in enumerate(inst):
+        n = max(1, len(split_words(it['text'])))
+        if (it['end'] - it['start']) / n >= SQUEEZED or i < 1:
+            continue
+        grp = inst[max(0, i - 2):i + 1]
+        t0 = max(0.0, grp[0]['start'] - 0.5)
+        t1 = inst[i + 1]['start'] - 0.05 if i + 1 < len(inst) else duration
+        parts = [romanise_line(g['text']) for g in grp]
+        rom = [r for _, rs in parts for r in rs]
+        res = align_span(wav, t0, t1, rom)
+        if not res:
+            continue
+        laid, k = [], 0
+        for g, (orig, rs) in zip(grp, parts):
+            laid.append((g, orig, res[k:k + len(rs)]))
+            k += len(rs)
+        new = laid[-1]
+        if not new[2] or _mean(r[2] for r in new[2]) < 0.25:
+            continue
+        if (new[2][-1][1] - new[2][0][0]) / n < SQUEEZED:
+            continue
+        for g, orig, r in laid:
+            if not r:
+                continue
+            wds = _tidy_words(r, orig)
+            g['start'] = wds[0]['start']
+            g['end'] = round(min(duration, max(wds[-1]['end'], wds[0]['start'] + 0.6)), 3)
+            g['words'] = [{'w': w['w'], 'start': w['start'], 'end': w['end']} for w in wds]
+            g['fit'] = round(_mean(x[2] for x in r), 3)
+            g['confidence'] = round(min(100.0, g['fit'] / FIT_GOOD * 100), 1)
+            g['relaid'] = True
+        fixed += 1
+        if log:
+            log('re-laid a squeezed line at %d:%02d - %s'
+                % (g['start'] // 60, g['start'] % 60, it['text'][:34]))
+    return sorted(inst, key=lambda x: x['start']), fixed

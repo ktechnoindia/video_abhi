@@ -266,6 +266,12 @@ def test_config():
         check('settings fall back to sensible defaults',
               cfg['theme'] and cfg['motion'] in ('calm', 'still', 'full'))
         check('the title is read', cfg['title'] == 'T')
+        open(os.path.join(d, 'song.json'), 'w').write(
+            '{"lyrics_font": "Comic Sans", "lyrics_color": "red", "karaoke_color": "#FF6A3D"}')
+        cfg = C.load_config(d)
+        check('an unknown lettering falls back to the theme\'s own', cfg['lyrics_font'] == '')
+        check('a colour that is not #RRGGBB falls back to the usual one', cfg['lyrics_color'] == '')
+        check('a proper colour is kept', cfg['karaoke_color'] == '#FF6A3D')
     check('wide and tall sizes are right',
           C.frame_size('youtube') == (1920, 1080) and C.frame_size('shorts') == (1080, 1920))
 
@@ -281,9 +287,124 @@ def test_names():
         check('accepts the ordinary name %r' % good, bool(SAFE.match(good)))
 
 
+# ---------------------------------------------------------------- written out as sung
+SUNG = """# जय जय रूणीचे रा धणिया
+
+### [अंतरा 1]
+रामा कहूँ के रामदेव
+हीरा कहूँ के लाल
+
+### [मुखड़ा / कोरस]
+जय जय रूणीचे रा धणिया
+मारो हेलो सुणो जी रामा
+पीर जी
+सुणो जी रामा
+पीर जी
+
+### [अंतरा 2]
+घर-घर होवे पूजा थारी
+गाम-गाम जस गावे जी
+
+जय जय रूणीचे रा धणिया
+मारो हेलो सुणो जी रामा
+पीर जी
+मारो हेलो
+"""
+
+
+def test_sung_order():
+    check('a pasted "### [अंतरा 1]" heading is recognised',
+          T.parse_section_header('### [अंतरा 1]') == ('antara', 1))
+    check('"[मुखड़ा / कोरस]" is recognised as the mukhda',
+          T.parse_section_header('[मुखड़ा / कोरस]') == ('mukhda', None))
+    blocks = T.parse_lyrics(SUNG)
+    every = [ln for b in blocks for ln in b['lines']]
+    check('a "# title" line is not put on screen',
+          every[0] == 'रामा कहूँ के रामदेव', every[:1])
+    order = T.sung_order(blocks)
+    check('a song written out as sung is recognised',
+          order is not None and len(order) == len(every))
+    once = T.parse_lyrics('[मुखड़ा]\nमारो हेलो सुणो जी रामा\nपीर जी\nसुणो जी रामा\nपीर जी\n')
+    check('one line said twice inside a mukhda is NOT taken as written out',
+          T.sung_order(once) is None)
+    check('a file with each line once is left exactly as it is',
+          T.unique_blocks(once) == once)
+    u = T.unique_blocks(blocks)
+    kinds = [(b['kind'], b.get('num')) for b in u]
+    check('written out as sung -> one block per section',
+          kinds == [('antara', 1), ('mukhda', None), ('antara', 2)], kinds)
+    check('each different line appears once',
+          sum(len(b['lines']) for b in u) == 9, [b['lines'] for b in u])
+    check('a new line inside a repeated mukhda joins the mukhda',
+          'मारो हेलो' in u[1]['lines'], u[1]['lines'])
+
+
+def test_witness():
+    lines = [{'text': 'जो कोई लेवे नाम धणी रो', 'start': 10.0, 'end': 12.0},
+             {'text': 'मनचाहा फल पावे जी', 'start': 20.0, 'end': 22.0},
+             {'text': 'हे रामसा पीर थारी', 'start': 30.0, 'end': 32.0}]
+    heard = (words('जो कोई लेवे आम धणी रो', 10.0) + words('घर घर होवे पूजा थारी', 20.0))
+    n = M.witness(lines, heard)
+    check('words heard that match the line count as agreement',
+          (lines[0]['heard'] or 0) >= 70 and not lines[0].get('misheard'), lines[0])
+    check('different words heard there are marked',
+          lines[1].get('misheard') is True and n == 1, lines[1])
+    check('nothing heard is no evidence either way',
+          lines[2]['heard'] is None and not lines[2].get('misheard'), lines[2])
+    # the large listener skipped a repeat that the second listener heard
+    rep = [{'text': 'मारो हेलो सुणो जी रामा', 'start': 40.0, 'end': 42.0, 'whole': True, 'aligned': True, 'confidence': 1.0}]
+    M.witness(rep, [], more=[words('मारो हेलो सुनो जी रामा', 40.0)])
+    M.label_confidence(rep)
+    check('a repeat heard only by the second listener still counts as heard',
+          (rep[0]['heard'] or 0) >= 70 and not rep[0]['check'], rep[0])
+    check('a one-pass line is not flagged just for a low aligner score',
+          'low match score' not in rep[0]['why'], rep[0]['why'])
+    alone = [{'text': 'जय रामदेव', 'start': 60.0, 'end': 61.0, 'whole': True, 'aligned': True}]
+    M.witness(alone, [], more=[[]])
+    M.label_confidence(alone)
+    check('a line nobody heard at all is put on the list to check',
+          alone[0]['check'] and 'nothing was heard' in alone[0]['why'], alone[0].get('why'))
+    M.label_confidence(lines)
+    check('a misheard line is put on the list to check',
+          lines[1]['check'] and 'different words' in lines[1]['why'], lines[1].get('why'))
+
+
+def test_listening():
+    import sync as S
+    import transcribe as TR
+    # what the model returns for one piece, as mlx-whisper shapes it
+    res = {'segments': [{'start': 0, 'end': 9, 'words': [
+        {'word': ' रामा', 'start': 0.0, 'end': 0.5, 'probability': 0.9},
+        {'word': ' कहूं', 'start': 0.5, 'end': 1.0, 'probability': 0.9},
+        {'word': ' 맞는', 'start': 1.0, 'end': 1.5, 'probability': 0.2},
+        {'word': ' maro', 'start': 1.5, 'end': 2.0, 'probability': 0.3},
+        {'word': ' के', 'start': 2.0, 'end': 2.4, 'probability': 0.8}]}]}
+    got, dropped = S._piece_words(res, 10.0)
+    check('Korean letters in a Hindi song are dropped', all('맞' not in g['word'] for g in got))
+    check('a Hindi line written in English letters is dropped', all(g['word'] != 'maro' for g in got))
+    check('the piece\'s words are put back at their place in the song',
+          got and got[0]['start'] == 10.0, got[:1])
+    check('two junk words dropped, three kept', dropped == 2 and len(got) == 3, (dropped, len(got)))
+    loop = {'segments': [{'start': 0, 'end': 9, 'words': [
+        {'word': ' द', 'start': i * 0.3, 'end': i * 0.3 + 0.2, 'probability': 0.3} for i in range(20)]}]}
+    lg, _ = S._piece_words(loop, 0)
+    check('a syllable repeated over and over is cut to three', len(lg) == 3, len(lg))
+    check('a looping piece is recognised as garbled', S._piece_ok(lg) < S.PIECE_GOOD, S._piece_ok(lg))
+    check('a good piece is not', S._piece_ok(got) >= S.PIECE_GOOD, S._piece_ok(got))
+
+    ws = [{'word': w, 'start': t, 'end': t + 0.4} for w, t in
+          [('रामा', 0), ('कहूं', 0.4), ('के', 0.8), ('रामदेव।', 1.2),
+           ('हीरा', 1.6), ('कहूं', 2.0), ('के', 2.4), ('लाल', 2.8),
+           ('जाणे', 9.0), ('मिलिया', 9.4)]]
+    d = TR.draft_lines(ws, 2.5).split('\n')
+    check('a draft line ends where the model ended the phrase', d[0] == 'रामा कहूं के रामदेव', d[:2])
+    check('a music gap in the draft leaves a blank line', '' in d and d[-2] == 'जाणे मिलिया', d)
+
+
 def main():
     for fn in (test_text, test_matching, test_sections, test_tidy, test_impossible, test_order,
-               test_labels, test_second_opinion, test_files, test_onsets, test_config, test_names):
+               test_labels, test_second_opinion, test_files, test_onsets, test_config, test_names,
+               test_sung_order, test_witness, test_listening):
         try:
             fn()
         except Exception as e:

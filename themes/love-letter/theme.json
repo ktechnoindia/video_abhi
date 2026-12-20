@@ -1,0 +1,54 @@
+{
+ "name": "love-letter",
+ "display": "Love Letter — handwritten ink on paper",
+ "kind": "song",
+ "font": "LVKalam",
+ "closing": "",
+ "files": [
+  "scenes.js"
+ ],
+ "assign": {
+  "intro": [
+   "love-letter-intro"
+  ],
+  "mukhda": [
+   "love-letter-chorus"
+  ],
+  "antara": [
+   "love-letter-verse"
+  ],
+  "break": [
+   "love-letter-break"
+  ],
+  "outro": [
+   "love-letter-intro"
+  ],
+  "credits": [
+   "love-letter-intro"
+  ]
+ },
+ "style": {
+  "anim": "type",
+  "band": "none",
+  "accent": "none",
+  "textColor": "#26245C",
+  "karaokeColor": "#B0213A",
+  "singColor": "#1A1950",
+  "glowColor": "#F3E6CC",
+  "shadow": "rgba(0,0,0,0)",
+  "titleColors": [
+   "#26245C",
+   "#2E2A6E",
+   "#4A3A8E"
+  ],
+  "subColor": "#5A4636",
+  "overlayRGB": "243,230,204",
+  "titleShadow": "rgba(0,0,0,0)",
+  "weight": 700,
+  "om": false
+ },
+ "thumbnail_scene": "love-letter-chorus",
+ "thumbnail_t": 6.0,
+ "thumbnail_dim": 0.35,
+ "thumbnail_title_y": 0.42
+}

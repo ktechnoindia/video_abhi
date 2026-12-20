@@ -5,11 +5,25 @@ Everything runs **on your own Mac**. Nothing is uploaded anywhere.
 
 ---
 
-## The easy way: the Studio
+## The easy way: the Studio app
+
+Click **Lyric Video Studio** (the saffron Om) in your Applications folder,
+Launchpad or Dock. The Studio opens in your browser — no Terminal needed.
+Clicking it again while it is open just brings the page back.
+
+When you have finished, click **Close Studio** at the top right of the page.
+If a video is still being made, it asks before stopping it.
+
+*Tip:* drag the app from Applications onto your Dock to keep it one click away.
+
+If the app is ever missing (a new Mac, or you moved the LyricVideo folder),
+make it again with:
 
 ```bash
-~/LyricVideo/studio.sh
+~/LyricVideo/install_app.sh
 ```
+
+You can also still start the Studio from Terminal with `~/LyricVideo/studio.sh`.
 
 A page opens in your browser with everything in one place:
 
@@ -19,16 +33,25 @@ A page opens in your browser with everything in one place:
   draft from the song itself
 * **3 How it should look** — drawn scenes or your own picture, blur and
   darkening sliders, wide or tall
-* **4 Title and credits**
+* **4 Title and credits**, **4b Your channel** (logo and name)
+* **4c The words on screen** — the lettering, its size, the colour of the
+  words and the colour a word turns when it is sung, and how dark the strip
+  behind them is. Try changes in **▶ Watch it now** before you render.
+* **4d Thumbnail** — which picture, the words on it, how high they sit and
+  how dark it is, with a button to make just the thumbnail and see it
 * **5 Make the video** — four numbered buttons: find the timing, fix it by
   tapping, a 30-second test, then the full video
+
+**Making a Shorts (tall) video?** On a phone, YouTube covers the bottom of a
+Short with the channel name and caption, and the right edge with the like
+and comment buttons. The words and your logo are kept clear of those places
+automatically. In **▶ Watch it now**, the button **Show what Shorts covers**
+shades those places so you can see for yourself.
 
 Jobs run one at a time in the background with a progress bar, so you can
 line up several songs and leave it working.
 
-**You never need to type a command again** — except the one above to start it.
-Leave that Terminal window open while you use the Studio, and press
-Control+C there when you have finished for the day.
+**You never need to type a command.**
 
 Everything below is the same work done by typing commands instead, if you
 ever prefer that.
@@ -81,8 +104,15 @@ page and paste it into Terminal with **Command + V**, then press **Return**.
    * **one lyric line per line** — exactly as you want it to appear on screen
    * **a blank line between sections** (mukhda, antara 1, antara 2 …)
    * Devanagari (`रुणिचा रा धणी`) or Roman (`runicha ra dhani`) — both work
-   * **write the mukhda only ONCE.** The tool listens to the song, finds
-     every time it is sung again, and shows it each time.
+   * **Most accurate: write the whole song out exactly as it is sung,** top
+     to bottom, every repeat included — the way it is printed in a bhajan
+     book. The tool then lays every line onto the song in that order, so no
+     line can be skipped, swapped or put into the wrong repeat.
+   * **Quicker: write the mukhda only once.** The tool listens to the song,
+     finds every time it is sung again, and shows it each time. This is good,
+     but where lines are sung quickly one after another it can miss one.
+   * You can tell which way a song was written: `./sync.sh` says
+     *"written out as sung"* when it sees the whole song.
    * you *may* write `[mukhda]` or `[antara]` on a line of its own, but you
      don't have to.
 
@@ -229,13 +259,22 @@ you can place them by hand in step 2.
 ./words.sh songs/my-song
 ```
 
-This listens to the song and writes a **rough** draft of what it hears into
-`transcript-draft.txt` in the song folder, with times and blank lines where
-the music plays. It will get plenty of words wrong — Marwari devotional
-singing is hard for a computer — but correcting a draft is usually faster
-than typing from nothing.
+This listens to the song and writes a **rough** draft of what it hears, with
+blank lines where the music plays. It will get plenty of words wrong —
+Marwari devotional singing is hard for a computer — but correcting a draft is
+usually faster than typing from nothing.
 
-It never touches `lyrics.txt`. Copy the corrected text in yourself.
+**In the Studio this happens by itself:** add a song file while the words box
+is empty and it starts listening straight away. A minute or two later the
+draft appears in the words box, under a line starting with `#` that says it
+is a draft. Correct the words, delete that line, and press **Save words**.
+
+If you had already written words, they are never replaced: the draft is
+kept in `transcript-draft.txt`, and the Studio offers it under the words box
+with a button to use it.
+
+What it heard is saved, so **① Find the timing** afterwards does not listen
+to the song all over again.
 
 ---
 
@@ -351,6 +390,14 @@ A 5-minute song takes roughly 8–15 minutes on your MacBook. It shows a
 percentage and the time remaining. You can keep using your Mac, but it will
 feel slower — it is doing a lot of drawing.
 
+**If a render stops part way** — you pressed Stop, closed the lid, or the Mac
+restarted — just start it again. It is made one minute at a time, and every
+finished minute is kept, so it carries on from where it stopped:
+*"carrying on from where the last render stopped (3 of 5 minutes already
+made)"*. If you changed anything in between (the timing, a setting, the
+picture), it notices and starts afresh, so an old minute can never end up in
+a new video.
+
 When it finishes, the folder opens in Finder.
 
 ---
@@ -372,10 +419,46 @@ Delete the folder whenever you like — nothing else depends on it.
 
 ## The pictures (themes)
 
-A **theme** is a set of animated background scenes. You have one:
-**`baba-ramdev`** — Baba Ramdev Ji of Runicha, 14 scenes.
+A **theme** is the whole look of a video: the background and how it moves,
+the colours, the lettering, and how the words appear. Choose one in the Studio
+under **3 How it should look**. There are two kinds.
 
-See them all as one picture:
+**Devotional — drawn scenes** (12–14 folk-art scenes each, Om on the title):
+Baba Ramdev Ji · Khatu Shyam Ji · Mata Rani · Shiv · Krishna
+
+**Songs — moods and colours** (for film, romantic, sad, party or any other
+song; no religious symbols):
+
+| Theme | The feel | Lettering | How the words appear |
+|---|---|---|---|
+| Romantic Sunset | pink and peach sky, soft lights, hearts | calligraphy | come into focus |
+| Chandni Raat | full moon, stars, fireflies | elegant | fade in |
+| Gulaab | deep red, falling rose petals | bold and dramatic | rise up |
+| Love Letter | handwritten ink on lined paper | handwritten | typed letter by letter |
+| Golden Hour | warm evening sun and rays | film titles | glide in |
+| Baarish | monsoon rain on a window, lightning | round | drop in |
+| Judaai | sad songs — slow, blue, misty | traditional | come into focus |
+| Cinematic | film look with black bars, grain | film titles | fade in |
+| Neon Nights | glowing pink grid and 80s sun | modern | flicker on like a neon sign |
+| Dance Party | bright colours, confetti, equaliser | tall | pop in, sung word jumps on the beat |
+| Retro Bollywood | old film poster, sunburst, grain | film poster | pop in |
+| Lo-fi Chill | soft purple, slow drifting shapes | round | float on a gentle wave |
+| Samundar | ocean waves, sea and sky | plain | glide in |
+| Aurora | northern lights over hills | elegant | come into focus |
+| Basant | spring — yellow fields, butterflies | round | pop in |
+| Minimal Light | clean white, dark lettering | modern | glide in |
+| Ghazal Mehfil | candlelight, deep and warm | calligraphy | fade in |
+| Desh Bhakti | the tricolour, waving | film poster | rise up |
+| Shaadi | wedding lights and marigolds | bold and dramatic | pop in |
+
+Every song theme changes its picture slightly between the opening, the
+mukhda, the antaras and the music breaks, so the video follows the song.
+Anything in **4c The words on screen** (lettering, size, colours) overrides
+the theme for that one song.
+
+**Try before you render:** pick a theme, then press **▶ Watch it now**.
+
+See a theme's pictures as one sheet:
 
 ```bash
 ./scenes.sh baba-ramdev

@@ -1,0 +1,51 @@
+{
+ "name": "ghazal-mehfil",
+ "display": "Ghazal Mehfil — candlelight, deep and warm",
+ "kind": "song",
+ "font": "LVAmita",
+ "closing": "",
+ "files": [
+  "scenes.js"
+ ],
+ "assign": {
+  "intro": [
+   "ghazal-mehfil-intro"
+  ],
+  "mukhda": [
+   "ghazal-mehfil-chorus"
+  ],
+  "antara": [
+   "ghazal-mehfil-verse"
+  ],
+  "break": [
+   "ghazal-mehfil-break"
+  ],
+  "outro": [
+   "ghazal-mehfil-intro"
+  ],
+  "credits": [
+   "ghazal-mehfil-intro"
+  ]
+ },
+ "style": {
+  "anim": "fade",
+  "band": "dark",
+  "bandRGB": "25,8,4",
+  "accent": "#E8B86B",
+  "textColor": "#FFF3DF",
+  "karaokeColor": "#F2C27A",
+  "glowColor": "#FF9E3D",
+  "titleColors": [
+   "#FFF3DF",
+   "#F2C27A",
+   "#C8862F"
+  ],
+  "overlayRGB": "25,8,4",
+  "weight": 700,
+  "om": false
+ },
+ "thumbnail_scene": "ghazal-mehfil-chorus",
+ "thumbnail_t": 6.0,
+ "thumbnail_dim": 0.35,
+ "thumbnail_title_y": 0.42
+}

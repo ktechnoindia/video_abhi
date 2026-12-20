@@ -1,0 +1,51 @@
+{
+ "name": "gulaab",
+ "display": "Gulaab — falling rose petals, deep red",
+ "kind": "song",
+ "font": "LVRozha",
+ "closing": "",
+ "files": [
+  "scenes.js"
+ ],
+ "assign": {
+  "intro": [
+   "gulaab-intro"
+  ],
+  "mukhda": [
+   "gulaab-chorus"
+  ],
+  "antara": [
+   "gulaab-verse"
+  ],
+  "break": [
+   "gulaab-break"
+  ],
+  "outro": [
+   "gulaab-intro"
+  ],
+  "credits": [
+   "gulaab-intro"
+  ]
+ },
+ "style": {
+  "anim": "rise",
+  "band": "dark",
+  "bandRGB": "40,4,12",
+  "accent": "#FF8FA3",
+  "textColor": "#FFF1F2",
+  "karaokeColor": "#FF6B8A",
+  "glowColor": "#FF3D6B",
+  "titleColors": [
+   "#FFE4E8",
+   "#FF8FA3",
+   "#E0284F"
+  ],
+  "overlayRGB": "40,4,12",
+  "weight": 400,
+  "om": false
+ },
+ "thumbnail_scene": "gulaab-chorus",
+ "thumbnail_t": 6.0,
+ "thumbnail_dim": 0.35,
+ "thumbnail_title_y": 0.42
+}

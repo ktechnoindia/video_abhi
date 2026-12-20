@@ -105,7 +105,7 @@ def make_handler(root, sd, cfg):
                 lyric_lines = []
                 if os.path.exists(lyr):
                     with open(lyr, encoding='utf-8') as f:
-                        for b in T.parse_lyrics(f.read()):
+                        for b in T.unique_blocks(T.parse_lyrics(f.read())):
                             lyric_lines.extend(b['lines'])
                 rel = os.path.relpath(audio, root).replace(os.sep, '/')
                 return self._json({
@@ -127,7 +127,7 @@ def make_handler(root, sd, cfg):
             lyr = os.path.join(sd, 'lyrics.txt')
             if os.path.exists(lyr):
                 with open(lyr, encoding='utf-8') as f:
-                    blocks = T.parse_lyrics(f.read())
+                    blocks = T.unique_blocks(T.parse_lyrics(f.read()))
             try:
                 sections = M.rebuild_sections(lines, blocks, duration)
             except Exception as e:

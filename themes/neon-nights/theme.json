@@ -1,0 +1,52 @@
+{
+ "name": "neon-nights",
+ "display": "Neon Nights — glowing pink and blue",
+ "kind": "song",
+ "font": "LVPoppins",
+ "closing": "",
+ "files": [
+  "scenes.js"
+ ],
+ "assign": {
+  "intro": [
+   "neon-nights-intro"
+  ],
+  "mukhda": [
+   "neon-nights-chorus"
+  ],
+  "antara": [
+   "neon-nights-verse"
+  ],
+  "break": [
+   "neon-nights-break"
+  ],
+  "outro": [
+   "neon-nights-intro"
+  ],
+  "credits": [
+   "neon-nights-intro"
+  ]
+ },
+ "style": {
+  "anim": "flicker",
+  "neon": true,
+  "band": "none",
+  "accent": "#FF3EA5",
+  "textColor": "#FFE6F5",
+  "karaokeColor": "#3EF0FF",
+  "singColor": "#FFFFFF",
+  "glowColor": "#FF3EA5",
+  "titleColors": [
+   "#FFE6F5",
+   "#FF6EC4",
+   "#3EF0FF"
+  ],
+  "overlayRGB": "8,2,18",
+  "weight": 600,
+  "om": false
+ },
+ "thumbnail_scene": "neon-nights-chorus",
+ "thumbnail_t": 6.0,
+ "thumbnail_dim": 0.35,
+ "thumbnail_title_y": 0.42
+}

@@ -24,5 +24,9 @@ __pycache__/
 *.mov
 thumbnail.jpg
 
+# The running Studio's address and its log - only true for this session
+.studio-url
+.studio.log
+
 # Mac clutter
 .DS_Store

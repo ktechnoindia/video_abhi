@@ -16,6 +16,6 @@
   "background_dim": 0.32,
   "title_card_seconds": 4.0,
   "credits_seconds": 6.0,
-  "whisper_model": "small",
+  "whisper_model": "turbo",
   "language": "hi"
 }

@@ -9,6 +9,7 @@ Writes timings.json and lyrics.srt into the song folder.
 import argparse
 import json
 import os
+import re
 import subprocess
 import sys
 import time
@@ -24,6 +25,7 @@ MODELS = {
     'small':  'mlx-community/whisper-small-mlx',
     'medium': 'mlx-community/whisper-medium-mlx',
     'large':  'mlx-community/whisper-large-v3-turbo',
+    'turbo':  'mlx-community/whisper-large-v3-turbo',
 }
 
 
@@ -48,47 +50,180 @@ def separate_vocals(audio, workdir, device, segment, model='htdemucs'):
     return None, 'demucs finished but produced no vocals file'
 
 
-def transcribe(path, model_key, language):
-    import mlx_whisper
-    repo = MODELS.get(model_key, MODELS['small'])
-    C.dim('    model: %s   language: %s' % (repo, language))
-    # NOTE: do not pin temperature to 0. The tuple below is a fallback
-    # ladder: when the model starts looping on an instrumental passage
-    # (detected by compression_ratio_threshold) it retries that chunk at a
-    # higher temperature. Pinning it to 0 turns that off, and a single
-    # looping token can then swallow the last half-minute of a song.
-    res = mlx_whisper.transcribe(
-        path, path_or_hf_repo=repo, language=language,
-        word_timestamps=True, condition_on_previous_text=False,
-        temperature=(0.0, 0.2, 0.4, 0.6, 0.8, 1.0),
-        compression_ratio_threshold=2.4,
-        logprob_threshold=-1.0,
-        no_speech_threshold=0.6,
-        hallucination_silence_threshold=2.0,
-        verbose=None)
-    words = []
-    dropped = 0
+# How the song is listened to - stored with what was heard, so a change
+# here means the next run listens again rather than reusing an old answer.
+LISTEN_HOW = 'pieces-v3'
+PIECE_MAX = 25.0        # seconds of singing the model hears in one go
+PIECE_GAP = 1.6         # a pause this long between sung bits may end a piece
+PIECE_GOOD = 0.45       # below this a piece is listened to again
+# any writing system that is not Devanagari or Latin
+LATIN = re.compile(r'[A-Za-z\u00C0-\u024F]')
+FOREIGN = re.compile(r'[^\u0000-\u024F\u0900-\u097F\u1CD0-\u1CFF\uA8E0-\uA8FF\u200B-\u206F\u0964\u0965]')
+
+
+def sung_pieces(path):
+    """The stretches where someone is singing, joined into pieces of at
+    most PIECE_MAX seconds, cut at pauses. None if that cannot be worked out."""
+    try:
+        import lvalign as A
+        wav = A.load_audio(path)
+        times, lvl = A.vocal_activity(wav)
+        spans = A.singing_spans(times, lvl, thresh=0.30, min_len=0.6, join=0.9)
+    except Exception:
+        return None, None
+    pieces = []
+    for s0, s1 in spans:
+        if pieces and s0 - pieces[-1][1] < PIECE_GAP and s1 - pieces[-1][0] < PIECE_MAX:
+            pieces[-1][1] = s1
+        else:
+            pieces.append([s0, s1])
+    # A mukhda can be sung for a minute without a real pause. The model
+    # hears 30 seconds at a time and loses its place in anything longer,
+    # so a long passage is cut into parts at its quietest moments.
+    hop = times[1] - times[0] if len(times) > 1 else 0.02
+    out = []
+    for a, b in pieces:
+        n = int((b - a) // PIECE_MAX) + 1
+        if n == 1:
+            out.append([a, b])
+            continue
+        cuts = [a]
+        for k in range(1, n):
+            ideal = a + (b - a) * k / n
+            lo, hi = int((ideal - 3.0) / hop), int((ideal + 3.0) / hop)
+            seg = lvl[max(0, lo):max(lo + 1, hi)]
+            cuts.append(round(max(0, lo) * hop + float(seg.argmin()) * hop, 3))
+        cuts.append(b)
+        out += [[cuts[i], cuts[i + 1]] for i in range(n)]
+    return (out or None), wav[0].numpy()
+
+
+def _piece_words(res, off, devanagari_only=True):
+    """Words from one piece, with junk taken out. Returns (words, dropped)."""
+    got, dropped = [], 0
     for seg in res.get('segments', []):
         for w in seg.get('words', []) or []:
             txt = str(w.get('word', '')).strip()
             if not txt:
                 continue
-            st = float(w.get('start', seg.get('start', 0)))
-            en = float(w.get('end', seg.get('end', 0)))
-            # a single "word" lasting many seconds, or an absurdly long run-on,
-            # is a looping artefact - it would blot out real singing after it
+            st = off + float(w.get('start', seg.get('start', 0)))
+            en = off + float(w.get('end', seg.get('end', 0)))
+            # a single "word" lasting many seconds, or an absurdly long
+            # run-on, is a looping artefact - it would blot out real
+            # singing after it
             if en - st > 8.0 or len(txt) > 34:
                 dropped += 1
                 continue
-            words.append({'word': txt, 'start': st, 'end': en})
+            # letters from another writing system (Korean, Chinese, Arabic
+            # ...) are never in a Hindi or Marwari song - and nor is a
+            # sung Hindi line written out in English letters ("maro hêlo")
+            if FOREIGN.search(txt) or (devanagari_only and LATIN.search(txt)):
+                dropped += 1
+                continue
+            # the same word four times running is the model stuck, not singing
+            if len(got) >= 3 and all(g['word'] == txt for g in got[-3:]):
+                dropped += 1
+                continue
+            got.append({'word': txt, 'start': round(st, 3), 'end': round(en, 3),
+                        'p': round(float(w.get('probability', 1.0)), 3)})
+    return got, dropped
+
+
+def _piece_ok(got):
+    """Does a piece look like singing written down, or like the model lost?"""
+    if not got:
+        return 0.0
+    mean_p = sum(g['p'] for g in got) / len(got)
+    variety = len({g['word'] for g in got}) / len(got)
+    return mean_p * min(1.0, variety * 1.6)
+
+
+def _latin_share(res):
+    """How much of what the model wrote is in English letters."""
+    txt = str(res.get('text', ''))
+    letters = [c for c in txt if c.isalpha()]
+    return sum(1 for c in letters if c.isascii() or '\u00C0' <= c <= '\u024F') / max(1, len(letters))
+
+
+def transcribe(path, model_key, language, title=None, pieces=True):
+    """Write down what is sung, with a time for every word.
+
+    Measured on a real bhajan against its true lyrics, three things each
+    helped, and together got 21-22 of its 32 lines spelled exactly right
+    where the small model alone got 10:
+
+    * the large-v3-turbo model (small and medium both did worse);
+    * listening one sung passage at a time. Over a whole song the model
+      now and then gets stuck repeating one syllable for a minute and
+      loses everything after it; a piece limits the damage to itself,
+      and the music between pieces is never heard at all, so no words
+      are invented over it;
+    * the song's title as a hint, so the model expects those words and
+      that spelling.
+    """
+    import mlx_whisper
+    repo = MODELS.get(model_key, MODELS['turbo'])
+    C.dim('    model: %s   language: %s' % (repo, language))
+    # the title as a hint - but only a Devanagari one: an English title
+    # makes the model write English
+    prompt = ('गीत के बोल: %s।' % title.strip()) if title and T.has_devanagari(title) else None
+    # one sung passage at a time - or, when asked, the whole song at once:
+    # inside a short passage the model writes a repeated line only once,
+    # so a listener that must catch every repeat hears the whole song
+    pieces, audio = sung_pieces(path) if pieces else (None, None)
+    SR = 16000
+    if pieces:
+        C.dim('    listening to %d sung passage(s) one at a time' % len(pieces))
+        clips = [(max(0.0, a - 0.25), audio[max(0, int((a - 0.25) * SR)):int((b + 0.25) * SR)])
+                 for a, b in pieces]
+    else:
+        clips = [(0.0, path)]
+    words, texts = [], []
+    dropped = retried = 0
+
+    def hear(clip, hint):
+        # NOTE: do not pin temperature to 0. The tuple below is a fallback
+        # ladder: when the model starts looping (detected by
+        # compression_ratio_threshold) it retries that chunk at a higher
+        # temperature. Pinning it to 0 turns that off.
+        return mlx_whisper.transcribe(
+            clip, path_or_hf_repo=repo, language=language,
+            word_timestamps=True, condition_on_previous_text=False,
+            temperature=(0.0, 0.2, 0.4, 0.6, 0.8, 1.0),
+            compression_ratio_threshold=2.4,
+            logprob_threshold=-1.0,
+            no_speech_threshold=0.6,
+            hallucination_silence_threshold=2.0,
+            initial_prompt=hint,
+            verbose=None)
+
+    hindi = language in ('hi', 'mr', 'ne', 'sa')
+    for off, clip in clips:
+        res = hear(clip, prompt)
+        got, dr = _piece_words(res, off, hindi)
+        # a piece that came out as nonsense - or written in English letters -
+        # gets one more listen, without the hint (a hint can pull the model
+        # off course), and the better of the two is kept
+        if _piece_ok(got) < PIECE_GOOD or (hindi and _latin_share(res) > 0.3):
+            res2 = hear(clip, None)
+            got2, dr2 = _piece_words(res2, off, hindi)
+            retried += 1
+            if _piece_ok(got2) > _piece_ok(got):
+                res, got, dr = res2, got2, dr2
+        dropped += dr
+        texts.append(' '.join(g['word'] for g in got))
+        if not got:          # fall back to segment-level timing
+            for seg in res.get('segments', []):
+                txt = str(seg.get('text', '')).strip()
+                if txt and not FOREIGN.search(txt):
+                    got.append({'word': txt, 'start': off + float(seg['start']),
+                                'end': off + float(seg['end']), 'p': 0.0})
+        words += got
+    if retried:
+        C.dim('    listened again to %d passage(s) that came out garbled' % retried)
     if dropped:
-        C.warn('ignored %d garbled stretch(es) where the model lost the thread' % dropped)
-    if not words:          # fall back to segment-level timing
-        for seg in res.get('segments', []):
-            txt = str(seg.get('text', '')).strip()
-            if txt:
-                words.append({'word': txt, 'start': float(seg['start']), 'end': float(seg['end'])})
-    return words, res.get('text', '')
+        C.warn('ignored %d garbled bit(s) where the model lost the thread' % dropped)
+    return words, '\n'.join(t for t in texts if t)
 
 
 def main():
@@ -119,13 +254,26 @@ def main():
         C.die('No lyrics.txt in %s.\n       Write one lyric line per line, blank line between sections.' % sd)
     with open(lyr_path, encoding='utf-8') as f:
         blocks = T.parse_lyrics(f.read())
+    # lyrics.txt is either each line once, or the whole song written out
+    # exactly as it is sung - see unique_blocks() in lvtext.py
+    how_written = cfg.get('lyrics_order', 'auto')
+    order = None
+    if how_written == 'as_sung':
+        order = [ln for b in blocks for ln in b['lines'] if T.flat(ln)]
+    elif how_written != 'once':
+        order = T.sung_order(blocks)
+    blocks = T.unique_blocks(blocks)
     nlines = sum(len(b['lines']) for b in blocks)
     if not nlines:
         C.die('lyrics.txt is empty.')
 
     C.step('Song: %s' % cfg['title'])
     C.say('     audio   : %s  (%s)' % (os.path.basename(audio), C.human_time(dur)))
-    C.say('     lyrics  : %d lines in %d section(s)' % (nlines, len(blocks)))
+    if order:
+        C.say('     lyrics  : written out as sung - %d sung lines, %d different, %d section(s)'
+              % (len(order), nlines, len(blocks)))
+    else:
+        C.say('     lyrics  : %d lines in %d section(s)' % (nlines, len(blocks)))
 
     work = os.path.join(sd, '.work')
     os.makedirs(work, exist_ok=True)
@@ -178,13 +326,14 @@ def main():
             C.ok('vocals isolated and kept for re-use')
 
     C.step('Listening for the words (mlx-whisper)')
-    model = args.model or cfg.get('whisper_model', 'small')
+    model = args.model or cfg.get('whisper_model', 'turbo')
     # The model samples at higher temperatures when it detects itself
     # looping, so two runs on the same song do NOT give the same words.
     # Cache the transcript, so re-running sync (after editing lyrics.txt,
     # say) reuses it and gives a stable, instant result.
     st = os.stat(audio)
-    stamp = {'size': st.st_size, 'mtime': int(st.st_mtime), 'model': model,
+    stamp = {'size': st.st_size, 'mtime': int(st.st_mtime), 'model': model, 'how': LISTEN_HOW,
+             'title': cfg.get('title') or '',
              'demucs': not args.no_demucs}
     cache_path = os.path.join(work, 'words.json')
     cached = C.read_json(cache_path)
@@ -196,7 +345,8 @@ def main():
         C.ok('reusing the saved transcript (%d words) - add --refresh to listen again'
              % len(words))
     if not words:
-        words, full_text = transcribe(vocals, model, cfg.get('language', 'hi'))
+        words, full_text = transcribe(vocals, model, cfg.get('language', 'hi'),
+                                      cfg.get('title'))
         if not words:
             C.die('Whisper heard nothing. Is the audio file really a song with singing?')
         C.ok('%d words heard' % len(words))
@@ -228,38 +378,53 @@ def main():
             # Keep the transcript's own answer before the aligner changes
             # it. Comparing the two at the end is a free second opinion -
             # see second_opinion() in lvmatch.py.
-            first_pass = [{'line_index': it.get('line_index'),
-                           'start': float(it['start'])} for it in inst]
-            A.refine(wav, inst, dur, log=C.ok)
-            inst, recovered = A.recover(wav, inst, all_lines, dur, log=C.ok)
-            # clear out bad guesses from that first broad pass BEFORE the
-            # anchored passes run, or they skip the line as already placed
-            inst, _stray = A.drop_orphans(inst, all_lines, log=C.warn)
-            recovered = [r for r in recovered if r in inst]
-            inst, more = A.recover_between(wav, inst, all_lines, dur, log=C.ok)
-            recovered = recovered + more
-            inst, filled = A.fill_sequence_gaps(wav, inst, all_lines, dur, log=C.ok)
-            recovered = recovered + filled
-            inst, roomed = A.make_room(wav, inst, all_lines, dur, log=C.ok)
-            recovered = recovered + roomed
-            # tidy first (that is what squeezes a line into a fraction of a
-            # second when another is placed on top of it), then drop the
-            # impossible ones, then tidy again
-            inst, _ooo = M.enforce_order(inst, all_lines, log=C.warn)
-            inst = M.tidy_lines(inst, dur)
-            inst, _imp = M.drop_impossible(inst, log=C.warn)
-            if _imp:
-                # dropping a bad placement can leave a line with none at
-                # all, so give the anchored passes another go at them
-                inst, again = A.recover_between(wav, inst, all_lines, dur, log=C.ok)
-                inst, roomed2 = A.make_room(wav, inst, all_lines, dur, log=C.ok)
-                inst, regrouped = A.realign_run(wav, inst, all_lines, dur, log=C.ok)
-                recovered = recovered + again + roomed2 + regrouped
+            if order:
+                # the song is written out as sung, so lay it all down in
+                # one chain - nothing can be skipped or swapped
+                index = {T.flat(L['text']): L['index'] for L in all_lines}
+                inst = A.align_whole(wav, order, lambda t: index.get(T.flat(t)),
+                                     dur, log=C.ok)
                 inst = M.tidy_lines(inst, dur)
-                inst, _imp2 = M.drop_impossible(inst, log=C.warn)
-                if _imp2:
+                inst, _relaid = A.relay_squeezed(wav, inst, dur, log=C.ok)
+                inst = M.tidy_lines(inst, dur)
+                sections = M.rebuild_sections(inst, blocks, dur)
+            else:
+                first_pass = [{'line_index': it.get('line_index'),
+                               'start': float(it['start'])} for it in inst]
+                A.refine(wav, inst, dur, log=C.ok)
+                inst, recovered = A.recover(wav, inst, all_lines, dur, log=C.ok)
+                # clear out bad guesses from that first broad pass BEFORE the
+                # anchored passes run, or they skip the line as already placed
+                inst, _stray = A.drop_orphans(inst, all_lines, log=C.warn)
+                recovered = [r for r in recovered if r in inst]
+                inst, more = A.recover_between(wav, inst, all_lines, dur, log=C.ok)
+                recovered = recovered + more
+                inst, filled = A.fill_sequence_gaps(wav, inst, all_lines, dur, log=C.ok)
+                recovered = recovered + filled
+                inst, roomed = A.make_room(wav, inst, all_lines, dur, log=C.ok)
+                recovered = recovered + roomed
+                # tidy first (that is what squeezes a line into a fraction of a
+                # second when another is placed on top of it), then drop the
+                # impossible ones, then tidy again
+                inst, _ooo = M.enforce_order(inst, all_lines, log=C.warn)
+                inst = M.tidy_lines(inst, dur)
+                inst, _imp = M.drop_impossible(inst, log=C.warn)
+                if _imp:
+                    # dropping a bad placement can leave a line with none at
+                    # all, so give the anchored passes another go at them
+                    inst, again = A.recover_between(wav, inst, all_lines, dur, log=C.ok)
+                    inst, roomed2 = A.make_room(wav, inst, all_lines, dur, log=C.ok)
+                    inst, regrouped = A.realign_run(wav, inst, all_lines, dur, log=C.ok)
+                    recovered = recovered + again + roomed2 + regrouped
                     inst = M.tidy_lines(inst, dur)
-            sections = M.rebuild_sections(inst, blocks, dur)
+                    inst, _imp2 = M.drop_impossible(inst, log=C.warn)
+                    if _imp2:
+                        inst = M.tidy_lines(inst, dur)
+                sections = M.rebuild_sections(inst, blocks, dur)
+        except Exception as e:
+            C.warn('Alignment could not run (%s: %s) - keeping the rough timings.'
+                   % (type(e).__name__, e))
+        try:
             report['aligned'] = sum(1 for i in inst if i.get('aligned'))
             kept = {id(x) for x in inst}
             report['recovered'] = [r['text'] for r in recovered if id(r) in kept]
@@ -275,8 +440,7 @@ def main():
             report['mean_confidence'] = round(
                 sum(i['confidence'] for i in inst) / max(1, len(inst)), 1)
         except Exception as e:
-            C.warn('Alignment could not run (%s: %s) - keeping the rough timings.'
-                   % (type(e).__name__, e))
+            C.warn('Could not count up the results (%s: %s).' % (type(e).__name__, e))
 
     # ---- the beat, so the animation can move with the music ----
     beat = {}
@@ -314,6 +478,32 @@ def main():
 
     if 'first_pass' in dir():
         M.second_opinion(inst, first_pass, log=C.warn)
+    # a second listener for the check: the small model writes down every
+    # repeat, which the large one skips (see witness() in lvmatch.py)
+    more = []
+    if model != 'small' and not args.no_align:
+        try:
+            sm_stamp = dict(stamp, model='small', how='whole-song')
+            sm_path = os.path.join(work, 'words-small.json')
+            sm = C.read_json(sm_path) or {}
+            if sm.get('stamp') == sm_stamp and sm.get('words') and not args.refresh:
+                more = [sm['words']]
+            else:
+                C.step('A second listen, to check the lines against')
+                # the small model over the whole song writes down every
+                # repeat - spelt badly, but the check allows for spelling
+                sw, stext = transcribe(vocals, 'small', cfg.get('language', 'hi'), None,
+                                       pieces=False)
+                C.write_json(sm_path, {'stamp': sm_stamp, 'text': stext, 'words': sw})
+                more = [sw]
+        except Exception as e:
+            C.warn('The second listen did not work (%s) - checking with one listener.'
+                   % type(e).__name__)
+    M.witness(inst, words, log=C.warn, more=more)
+    for it in inst:
+        # for the one-pass lines, what was heard is the better measure
+        if it.get('whole') and it.get('heard') is not None:
+            it['confidence'] = it['heard']
     M.label_confidence(inst)
     doubtful = [i for i in inst if i.get('check')]
 

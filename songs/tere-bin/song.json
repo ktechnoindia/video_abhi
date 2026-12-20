@@ -1,0 +1,24 @@
+{
+ "title": "Tere Bin",
+ "subtitle": "",
+ "singer": "",
+ "credits": [
+  "स्वर : ",
+  "संगीत : ",
+  "शब्द : "
+ ],
+ "theme": "samundar",
+ "format": "youtube",
+ "karaoke": true,
+ "motion": "calm",
+ "background_image": "",
+ "background_blur": 24,
+ "background_dim": 0.32,
+ "title_card_seconds": 4.0,
+ "credits_seconds": 6.0,
+ "whisper_model": "turbo",
+ "language": "hi",
+ "channel_name": "@abiprk",
+ "thumbnail_scene": "khatu-dham",
+ "lyrics_font": "LVYatra"
+}

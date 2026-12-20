@@ -1,0 +1,51 @@
+{
+ "name": "judaai",
+ "display": "Judaai — sad songs, slow and blue",
+ "kind": "song",
+ "font": "LVNotoSerif",
+ "closing": "",
+ "files": [
+  "scenes.js"
+ ],
+ "assign": {
+  "intro": [
+   "judaai-intro"
+  ],
+  "mukhda": [
+   "judaai-chorus"
+  ],
+  "antara": [
+   "judaai-verse"
+  ],
+  "break": [
+   "judaai-break"
+  ],
+  "outro": [
+   "judaai-intro"
+  ],
+  "credits": [
+   "judaai-intro"
+  ]
+ },
+ "style": {
+  "anim": "blur",
+  "band": "glass",
+  "bandRGB": "12,16,24",
+  "accent": "#AFC3D9",
+  "textColor": "#E9EEF4",
+  "karaokeColor": "#AFC8E8",
+  "glowColor": "#8FA9C9",
+  "titleColors": [
+   "#F2F5F9",
+   "#C8D4E2",
+   "#8FA3BC"
+  ],
+  "overlayRGB": "10,14,20",
+  "weight": 600,
+  "om": false
+ },
+ "thumbnail_scene": "judaai-chorus",
+ "thumbnail_t": 6.0,
+ "thumbnail_dim": 0.35,
+ "thumbnail_title_y": 0.42
+}

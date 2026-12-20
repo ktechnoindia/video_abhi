@@ -1,5 +1,5 @@
 {
- "title": "म्हारा बाबा रामदेव",
+ "title": "जय जय रूणिचे रा धणिया",
  "subtitle": "",
  "singer": "Abhishek Pareek",
  "credits": [
@@ -13,7 +13,7 @@
  "karaoke": true,
  "title_card_seconds": 4.0,
  "credits_seconds": 6.0,
- "whisper_model": "small",
+ "whisper_model": "turbo",
  "language": "hi",
  "background_image": "background.png",
  "background_blur": 0,
@@ -21,5 +21,6 @@
  "background_zoom": 1.0,
  "background_drift": true,
  "logo_image": "logo.jpg",
- "channel_name": "@abiprk"
+ "channel_name": "@abiprk",
+ "thumbnail_title": "जय जय रूणिचे रा धणिया,"
 }

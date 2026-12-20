@@ -1,0 +1,50 @@
+{
+ "name": "romantic-sunset",
+ "display": "Romantic Sunset — pink and peach, soft light",
+ "kind": "song",
+ "font": "LVAmita",
+ "closing": "",
+ "files": [
+  "scenes.js"
+ ],
+ "assign": {
+  "intro": [
+   "romantic-sunset-intro"
+  ],
+  "mukhda": [
+   "romantic-sunset-chorus"
+  ],
+  "antara": [
+   "romantic-sunset-verse"
+  ],
+  "break": [
+   "romantic-sunset-break"
+  ],
+  "outro": [
+   "romantic-sunset-intro"
+  ],
+  "credits": [
+   "romantic-sunset-intro"
+  ]
+ },
+ "style": {
+  "anim": "blur",
+  "band": "glass",
+  "bandRGB": "60,15,40",
+  "accent": "#FFC2D1",
+  "textColor": "#FFF5F0",
+  "karaokeColor": "#FF9EB8",
+  "glowColor": "#FF7A9C",
+  "titleColors": [
+   "#FFF0F3",
+   "#FFB3C6",
+   "#FF7A9C"
+  ],
+  "overlayRGB": "50,12,35",
+  "om": false
+ },
+ "thumbnail_scene": "romantic-sunset-chorus",
+ "thumbnail_t": 6.0,
+ "thumbnail_dim": 0.35,
+ "thumbnail_title_y": 0.42
+}

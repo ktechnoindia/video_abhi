@@ -1,0 +1,52 @@
+{
+ "name": "dance-party",
+ "display": "Dance Party — bright colours, words jump on the beat",
+ "kind": "song",
+ "font": "LVTeko",
+ "closing": "",
+ "files": [
+  "scenes.js"
+ ],
+ "assign": {
+  "intro": [
+   "dance-party-intro"
+  ],
+  "mukhda": [
+   "dance-party-chorus"
+  ],
+  "antara": [
+   "dance-party-verse"
+  ],
+  "break": [
+   "dance-party-break"
+  ],
+  "outro": [
+   "dance-party-intro"
+  ],
+  "credits": [
+   "dance-party-intro"
+  ]
+ },
+ "style": {
+  "anim": "pop",
+  "bounce": true,
+  "band": "glass",
+  "bandRGB": "20,0,30",
+  "accent": "#FFE600",
+  "textColor": "#FFFFFF",
+  "karaokeColor": "#FFE600",
+  "glowColor": "#FF2D95",
+  "titleColors": [
+   "#FFFFFF",
+   "#FFE600",
+   "#FF2D95"
+  ],
+  "overlayRGB": "20,0,30",
+  "weight": 700,
+  "om": false
+ },
+ "thumbnail_scene": "dance-party-chorus",
+ "thumbnail_t": 6.0,
+ "thumbnail_dim": 0.35,
+ "thumbnail_title_y": 0.42
+}

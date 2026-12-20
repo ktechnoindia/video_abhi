@@ -1,0 +1,51 @@
+{
+ "name": "shaadi",
+ "display": "Shaadi — wedding lights and marigolds",
+ "kind": "song",
+ "font": "LVRozha",
+ "closing": "",
+ "files": [
+  "scenes.js"
+ ],
+ "assign": {
+  "intro": [
+   "shaadi-intro"
+  ],
+  "mukhda": [
+   "shaadi-chorus"
+  ],
+  "antara": [
+   "shaadi-verse"
+  ],
+  "break": [
+   "shaadi-break"
+  ],
+  "outro": [
+   "shaadi-intro"
+  ],
+  "credits": [
+   "shaadi-intro"
+  ]
+ },
+ "style": {
+  "anim": "pop",
+  "band": "dark",
+  "bandRGB": "50,6,10",
+  "accent": "#FFD27A",
+  "textColor": "#FFF6E6",
+  "karaokeColor": "#FFD27A",
+  "glowColor": "#FF8A3D",
+  "titleColors": [
+   "#FFF6E6",
+   "#FFD27A",
+   "#E0A33A"
+  ],
+  "overlayRGB": "50,6,10",
+  "weight": 400,
+  "om": false
+ },
+ "thumbnail_scene": "shaadi-chorus",
+ "thumbnail_t": 6.0,
+ "thumbnail_dim": 0.35,
+ "thumbnail_title_y": 0.42
+}

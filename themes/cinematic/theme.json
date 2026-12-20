@@ -1,0 +1,51 @@
+{
+ "name": "cinematic",
+ "display": "Cinematic — film look with black bars",
+ "kind": "song",
+ "font": "LVEczar",
+ "closing": "",
+ "files": [
+  "scenes.js"
+ ],
+ "assign": {
+  "intro": [
+   "cinematic-intro"
+  ],
+  "mukhda": [
+   "cinematic-chorus"
+  ],
+  "antara": [
+   "cinematic-verse"
+  ],
+  "break": [
+   "cinematic-break"
+  ],
+  "outro": [
+   "cinematic-intro"
+  ],
+  "credits": [
+   "cinematic-intro"
+  ]
+ },
+ "style": {
+  "anim": "fade",
+  "band": "glass",
+  "bandRGB": "5,10,14",
+  "accent": "#E8C9A0",
+  "textColor": "#FFF7EC",
+  "karaokeColor": "#FFB86B",
+  "glowColor": "#FF9A3D",
+  "titleColors": [
+   "#FFFFFF",
+   "#F3E2C8",
+   "#D9A86C"
+  ],
+  "overlayRGB": "5,10,14",
+  "weight": 700,
+  "om": false
+ },
+ "thumbnail_scene": "cinematic-chorus",
+ "thumbnail_t": 6.0,
+ "thumbnail_dim": 0.35,
+ "thumbnail_title_y": 0.42
+}

@@ -1,0 +1,51 @@
+{
+ "name": "aurora",
+ "display": "Aurora — northern lights over the hills",
+ "kind": "song",
+ "font": "LVLaila",
+ "closing": "",
+ "files": [
+  "scenes.js"
+ ],
+ "assign": {
+  "intro": [
+   "aurora-intro"
+  ],
+  "mukhda": [
+   "aurora-chorus"
+  ],
+  "antara": [
+   "aurora-verse"
+  ],
+  "break": [
+   "aurora-break"
+  ],
+  "outro": [
+   "aurora-intro"
+  ],
+  "credits": [
+   "aurora-intro"
+  ]
+ },
+ "style": {
+  "anim": "blur",
+  "band": "glass",
+  "bandRGB": "4,10,20",
+  "accent": "#8BFFD0",
+  "textColor": "#F0FFF8",
+  "karaokeColor": "#8BFFD0",
+  "glowColor": "#3BE8B0",
+  "titleColors": [
+   "#FFFFFF",
+   "#B8FFE4",
+   "#6FD6FF"
+  ],
+  "overlayRGB": "3,8,18",
+  "weight": 600,
+  "om": false
+ },
+ "thumbnail_scene": "aurora-chorus",
+ "thumbnail_t": 6.0,
+ "thumbnail_dim": 0.35,
+ "thumbnail_title_y": 0.42
+}

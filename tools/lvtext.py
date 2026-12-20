@@ -34,6 +34,8 @@ SECTION_WORDS.update({
     'मुखडा': 'mukhda',           # मुखडा
     'अंतरा': 'antara',           # अंतरा
     'स्थायी': 'mukhda',     # स्थायी
+    'कोरस': 'mukhda',            # कोरस
+    'अन्तरा': 'antara',          # अन्तरा
 })
 
 
@@ -111,6 +113,10 @@ def clean_display(text):
 def parse_section_header(line):
     """'[antara 2]' / '(mukhda)' / 'Antara:' -> ('antara', 2) else None."""
     s = line.strip()
+    # '### [अंतरा 1]' - a heading pasted from a document
+    s = re.sub(r'^#+\s*', '', s)
+    # '[मुखड़ा / कोरस]' - two names for the same thing; the first is enough
+    s = re.sub(r'\s*/[^\]\)\}]*', '', s)
     m = re.match(r'^[\[\(\{]?\s*([A-Za-zऀ-ॿ]+)\s*([0-9]*)\s*[\]\)\}:]*\s*$', s)
     if not m:
         return None
@@ -149,7 +155,68 @@ def parse_lyrics(raw):
                 blocks.append(cur)
             cur = {'kind': hdr[0], 'num': hdr[1], 'lines': []}
             continue
+        if line.lstrip().startswith('#'):
+            continue            # '# Song title' - a heading, not something sung
         cur['lines'].append(clean_display(line))
     if cur['lines']:
         blocks.append(cur)
     return blocks
+
+
+def sung_order(blocks):
+    """Every line in the order it is sung - but only when lyrics.txt is
+    written out that way. Otherwise None: the mukhda was typed once and
+    the matcher finds the repeats.
+
+    A single repeated line proves nothing (a mukhda can end two phrases
+    with the same "पीर जी"). Two lines in a row that come round again in
+    the same order do: that is a passage written out a second time.
+    """
+    order = [ln for b in blocks for ln in b['lines'] if flat(ln)]
+    keys = [flat(ln) for ln in order]
+    pairs = list(zip(keys, keys[1:]))
+    return order if len(set(pairs)) < len(pairs) else None
+
+
+def unique_blocks(blocks):
+    """The blocks as a list of DIFFERENT lines, each in its section.
+
+    lyrics.txt can be written two ways: each line once (the mukhda typed a
+    single time), or the whole song top to bottom exactly as it is sung.
+    Everything that needs "the list of different lines" reads it through
+    here, so both ways give the same kind of list.
+
+    In a song written out in full, the later repeats of the mukhda carry
+    no heading, and they can bring a new line with them ("मारो हेलो" said
+    once more). Such a line belongs where the lines around it belong, so
+    it joins their section; a block of entirely new lines with no heading
+    belongs to the last heading above it.
+    """
+    if sung_order(blocks) is None:
+        return [dict(b, lines=list(b['lines'])) for b in blocks]
+    out, home, last = [], {}, None
+    for b in blocks:
+        if b.get('kind'):
+            same = [i for i, o in enumerate(out)
+                    if o.get('kind') == b['kind'] and o.get('num') == b.get('num')]
+            if same:
+                tgt = same[0]
+            else:
+                out.append(dict(b, lines=[]))
+                tgt = len(out) - 1
+            last = tgt
+        else:
+            seen = [home[flat(ln)] for ln in b['lines'] if flat(ln) in home]
+            if seen:
+                tgt = max(set(seen), key=seen.count)
+            elif last is not None:
+                tgt = last
+            else:
+                out.append(dict(b, lines=[]))
+                tgt = len(out) - 1
+        for ln in b['lines']:
+            k = flat(ln)
+            if k and k not in home:
+                home[k] = tgt
+                out[tgt]['lines'].append(ln)
+    return [b for b in out if b['lines']]

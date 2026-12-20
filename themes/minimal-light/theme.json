@@ -1,0 +1,54 @@
+{
+ "name": "minimal-light",
+ "display": "Minimal Light — clean, white and simple",
+ "kind": "song",
+ "font": "LVPoppins",
+ "closing": "",
+ "files": [
+  "scenes.js"
+ ],
+ "assign": {
+  "intro": [
+   "minimal-light-intro"
+  ],
+  "mukhda": [
+   "minimal-light-chorus"
+  ],
+  "antara": [
+   "minimal-light-verse"
+  ],
+  "break": [
+   "minimal-light-break"
+  ],
+  "outro": [
+   "minimal-light-intro"
+  ],
+  "credits": [
+   "minimal-light-intro"
+  ]
+ },
+ "style": {
+  "anim": "slide",
+  "band": "none",
+  "accent": "#1F2937",
+  "textColor": "#1F2937",
+  "karaokeColor": "#E4572E",
+  "singColor": "#111827",
+  "glowColor": "#FFFFFF",
+  "shadow": "rgba(0,0,0,0)",
+  "titleColors": [
+   "#111827",
+   "#1F2937",
+   "#374151"
+  ],
+  "subColor": "#4B5563",
+  "overlayRGB": "250,248,244",
+  "titleShadow": "rgba(0,0,0,0)",
+  "weight": 600,
+  "om": false
+ },
+ "thumbnail_scene": "minimal-light-chorus",
+ "thumbnail_t": 6.0,
+ "thumbnail_dim": 0.35,
+ "thumbnail_title_y": 0.42
+}

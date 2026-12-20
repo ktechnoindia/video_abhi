@@ -1,0 +1,50 @@
+{
+ "name": "chandni-raat",
+ "display": "Chandni Raat — moonlit night, silver and blue",
+ "kind": "song",
+ "font": "LVLaila",
+ "closing": "",
+ "files": [
+  "scenes.js"
+ ],
+ "assign": {
+  "intro": [
+   "chandni-raat-intro"
+  ],
+  "mukhda": [
+   "chandni-raat-chorus"
+  ],
+  "antara": [
+   "chandni-raat-verse"
+  ],
+  "break": [
+   "chandni-raat-break"
+  ],
+  "outro": [
+   "chandni-raat-intro"
+  ],
+  "credits": [
+   "chandni-raat-intro"
+  ]
+ },
+ "style": {
+  "anim": "fade",
+  "band": "glass",
+  "bandRGB": "8,14,40",
+  "accent": "#C9D8FF",
+  "textColor": "#F2F5FF",
+  "karaokeColor": "#BFD4FF",
+  "glowColor": "#9DB8FF",
+  "titleColors": [
+   "#FFFFFF",
+   "#DCE6FF",
+   "#9DB8FF"
+  ],
+  "overlayRGB": "6,10,30",
+  "om": false
+ },
+ "thumbnail_scene": "chandni-raat-chorus",
+ "thumbnail_t": 6.0,
+ "thumbnail_dim": 0.35,
+ "thumbnail_title_y": 0.42
+}

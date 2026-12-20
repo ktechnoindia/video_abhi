@@ -1,0 +1,51 @@
+{
+ "name": "desh-bhakti",
+ "display": "Desh Bhakti — the tricolour, saffron white and green",
+ "kind": "song",
+ "font": "LVYatra",
+ "closing": "",
+ "files": [
+  "scenes.js"
+ ],
+ "assign": {
+  "intro": [
+   "desh-bhakti-intro"
+  ],
+  "mukhda": [
+   "desh-bhakti-chorus"
+  ],
+  "antara": [
+   "desh-bhakti-verse"
+  ],
+  "break": [
+   "desh-bhakti-break"
+  ],
+  "outro": [
+   "desh-bhakti-intro"
+  ],
+  "credits": [
+   "desh-bhakti-intro"
+  ]
+ },
+ "style": {
+  "anim": "rise",
+  "band": "dark",
+  "bandRGB": "10,20,40",
+  "accent": "#FF9933",
+  "textColor": "#FFFFFF",
+  "karaokeColor": "#FF9933",
+  "glowColor": "#FFB866",
+  "titleColors": [
+   "#FF9933",
+   "#FFFFFF",
+   "#21A015"
+  ],
+  "overlayRGB": "10,20,40",
+  "weight": 400,
+  "om": false
+ },
+ "thumbnail_scene": "desh-bhakti-chorus",
+ "thumbnail_t": 6.0,
+ "thumbnail_dim": 0.35,
+ "thumbnail_title_y": 0.42
+}

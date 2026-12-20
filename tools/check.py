@@ -33,8 +33,18 @@ def main():
             C.die('There is no video in "%s" yet.\n'
                   '       Make one first with:  ./make.sh %s'
                   % (args.video, args.video.rstrip('/')))
-        args.video = os.path.join(args.video, mp4s[0])
-        C.say('       using %s' % os.path.basename(args.video))
+        # the full video is named after the folder; previews and the
+        # Shorts version sit beside it and are not what was meant
+        folder = args.video.rstrip('/')
+        main_mp4 = os.path.basename(folder) + '.mp4'
+        pick = main_mp4 if main_mp4 in mp4s else mp4s[0]
+        if args.expect is None:
+            try:
+                args.expect = C.audio_duration(C.find_audio(folder))
+            except BaseException:
+                pass
+        args.video = os.path.join(folder, pick)
+        C.say('       using %s' % pick)
 
     try:
         info = probe(args.video)

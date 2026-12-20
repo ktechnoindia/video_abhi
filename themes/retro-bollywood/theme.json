@@ -1,0 +1,51 @@
+{
+ "name": "retro-bollywood",
+ "display": "Retro Bollywood — old film poster, 70s and 80s",
+ "kind": "song",
+ "font": "LVYatra",
+ "closing": "",
+ "files": [
+  "scenes.js"
+ ],
+ "assign": {
+  "intro": [
+   "retro-bollywood-intro"
+  ],
+  "mukhda": [
+   "retro-bollywood-chorus"
+  ],
+  "antara": [
+   "retro-bollywood-verse"
+  ],
+  "break": [
+   "retro-bollywood-break"
+  ],
+  "outro": [
+   "retro-bollywood-intro"
+  ],
+  "credits": [
+   "retro-bollywood-intro"
+  ]
+ },
+ "style": {
+  "anim": "pop",
+  "band": "dark",
+  "bandRGB": "40,12,4",
+  "accent": "#FFD23F",
+  "textColor": "#FFF4DE",
+  "karaokeColor": "#FFD23F",
+  "glowColor": "#FF6B1A",
+  "titleColors": [
+   "#FFF4DE",
+   "#FFD23F",
+   "#E8441F"
+  ],
+  "overlayRGB": "40,12,4",
+  "weight": 400,
+  "om": false
+ },
+ "thumbnail_scene": "retro-bollywood-chorus",
+ "thumbnail_t": 6.0,
+ "thumbnail_dim": 0.35,
+ "thumbnail_title_y": 0.42
+}

@@ -1,0 +1,51 @@
+{
+ "name": "samundar",
+ "display": "Samundar — ocean waves, sea and sky",
+ "kind": "song",
+ "font": "LVNotoSans",
+ "closing": "",
+ "files": [
+  "scenes.js"
+ ],
+ "assign": {
+  "intro": [
+   "samundar-intro"
+  ],
+  "mukhda": [
+   "samundar-chorus"
+  ],
+  "antara": [
+   "samundar-verse"
+  ],
+  "break": [
+   "samundar-break"
+  ],
+  "outro": [
+   "samundar-intro"
+  ],
+  "credits": [
+   "samundar-intro"
+  ]
+ },
+ "style": {
+  "anim": "slide",
+  "band": "glass",
+  "bandRGB": "4,30,40",
+  "accent": "#9FF0F0",
+  "textColor": "#F2FFFF",
+  "karaokeColor": "#7FF3E4",
+  "glowColor": "#38D6E0",
+  "titleColors": [
+   "#FFFFFF",
+   "#A8F2F0",
+   "#2FB8C8"
+  ],
+  "overlayRGB": "3,24,34",
+  "weight": 700,
+  "om": false
+ },
+ "thumbnail_scene": "samundar-chorus",
+ "thumbnail_t": 6.0,
+ "thumbnail_dim": 0.35,
+ "thumbnail_title_y": 0.42
+}

@@ -608,6 +608,54 @@ def second_opinion(lines, first_pass, log=None):
     return n
 
 
+# A different kind of second opinion, for lines laid down by the
+# whole-song pass: does what the listening model heard at that moment read
+# like the line placed there? It never saw the alignment, so agreement is
+# independent evidence. Measured on a real bhajan this agreed on 67 of the
+# 72 lines where it heard anything at all; the five it disagreed on were
+# the five a person would want to check.
+HEARD_BEFORE = 0.6       # the transcript tends to start a word a touch early
+HEARD_AFTER = 0.3
+HEARD_MIN = 4            # fewer letters than this heard is no evidence
+HEARD_BAD = 50           # below this, it heard different words
+
+
+def witness(lines, words, log=None, more=()):
+    """Compare each line with the transcript words heard during it.
+
+    `words` is one listener's transcript; `more` can add others. The best
+    agreement among them counts: the large model writes a repeated line
+    only once, so at the second and third time it is sung it has heard
+    nothing, while the small model writes every repeat.
+
+    Sets 'heard' (0-100, or None when no listener heard anything there) and
+    marks a clear disagreement. Changes no timing.
+    """
+    n = 0
+    listeners = [words] + [m for m in more if m]
+    want_of = lambda l: T.flat(l.get('text', ''))
+    for l in lines:
+        st, en = float(l['start']), float(l['end'])
+        want = want_of(l)
+        best = None
+        for ws in listeners:
+            got = ''.join(T.flat(w.get('word', '')) for w in ws
+                          if st - HEARD_BEFORE <= float(w['start']) <= en + HEARD_AFTER)
+            if len(got) < HEARD_MIN or not want:
+                continue
+            a = fuzz.partial_ratio(want, got) if len(got) >= len(want) else fuzz.ratio(want, got)
+            best = a if best is None else max(best, a)
+        l['heard'] = None if best is None else round(float(best), 1)
+        l.pop('misheard', None)
+        if best is not None and best < HEARD_BAD:
+            l['misheard'] = True
+            n += 1
+    if log and n:
+        log('Second opinion: at %d line(s) the listening model heard different '
+            'words - marked for you to check.' % n)
+    return n
+
+
 def label_confidence(lines):
     """Attach a plain-English quality label to every placed line."""
     for l in lines:
@@ -617,6 +665,8 @@ def label_confidence(lines):
             how = 'placed by moving the next line later'
         elif l.get('filled'):
             how = 'filled into a gap where it had been skipped'
+        elif l.get('whole'):
+            how = 'laid onto the song in your sung order'
         elif l.get('recovered'):
             how = 'found by alignment (the transcript missed it)'
         elif l.get('aligned'):
@@ -625,16 +675,26 @@ def label_confidence(lines):
             how = 'rough timing only - not locked onto the audio'
         conf = float(l.get('confidence', 0) or 0)
         n = max(1, len(str(l.get('text', '')).split()))
+        whole = bool(l.get('whole'))
         per = (l['end'] - l['start']) / n
         reasons = []
         if not l.get('aligned'):
             reasons.append('not locked onto the audio')
-        if conf < 60:
+        # The one-pass aligner's own score does not tell a right line from
+        # a wrong one: on a real song, lines both listeners confirmed word
+        # for word scored as low as 0.01. So for those lines what counts is
+        # what was heard - and hearing nothing at all is worth a check.
+        if whole:
+            if l.get('heard', 0) is None:
+                reasons.append('nothing was heard here to check it against')
+        elif conf < 60:
             reasons.append('low match score')
         if per < 0.26:
             reasons.append('very short for its number of words')
         if per > 2.2:
             reasons.append('stays on screen a long time')
+        if l.get('misheard'):
+            reasons.append('different words were heard here')
         if l.get('disagree'):
             reasons.append('the two timing methods put this line %.1fs apart'
                            % float(l.get('agree') or 0))

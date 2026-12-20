@@ -26,6 +26,8 @@ HEX = re.compile(r'^#[0-9A-Fa-f]{3,8}$')
 # the themes are full of comments saying "never a crescent", which is the
 # rule being written down, not broken, so comments are stripped first.
 BANNED = ('crescent', 'hilal', 'minaret', 'drawDome', 'drawCrescent')
+MOODS = open(os.path.join(ROOT, 'lib', 'art-moods.js'), encoding='utf-8').read()
+ANIMS = ('rise', 'fade', 'blur', 'pop', 'slide', 'type', 'wave', 'flicker', 'drop')
 
 
 def strip_comments(js):
@@ -70,8 +72,11 @@ def test_themes():
             fp = os.path.join(d, 'scenes', f)
             if os.path.exists(fp):
                 body += open(fp, encoding='utf-8').read()
-        scenes = re.findall(r"LV\.scene\(\s*['\"]([^'\"]+)['\"]", body)
-        check(tag + ' has enough scenes for a whole song', len(scenes) >= 8, len(scenes))
+        scenes = re.findall(r"LV\.(?:scene|moodScene)\(\s*['\"]([^'\"]+)['\"]", body)
+        song = cfg.get('kind') == 'song'
+        # a devotional theme tells a story across many pictures; a song
+        # theme is one mood in four variations (opening, chorus, verse, break)
+        check(tag + ' has enough scenes for a whole song', len(scenes) >= (4 if song else 8), len(scenes))
         check(tag + ' no two scenes share a name',
               len(scenes) == len(set(scenes)),
               [x for x in set(scenes) if scenes.count(x) > 1])
@@ -89,6 +94,22 @@ def test_themes():
         th = cfg.get('thumbnail_scene')
         if th:
             check(tag + ' the thumbnail scene exists', th in scenes, th)
+
+        fonts_css = open(os.path.join(ROOT, 'lib', 'fonts.css'), encoding='utf-8').read()
+        check(tag + ' its lettering is one of the bundled fonts',
+              ("'%s'" % cfg.get('font')) in fonts_css, cfg.get('font'))
+
+        if song:
+            # a layer with a misspelt type draws nothing at all, silently
+            used = sorted(set(re.findall(r'"type":\s*"([A-Za-z]+)"', body)))
+            unknown = [u for u in used if ('L.%s = function' % u) not in MOODS]
+            check(tag + ' every background layer it uses exists', not unknown, unknown)
+            st = cfg.get('style') or {}
+            check(tag + ' says how its lyrics look', bool(st.get('anim')))
+            check(tag + ' the lyric animation is one that exists',
+                  st.get('anim') in ANIMS, st.get('anim'))
+            check(tag + ' leaves the Om off the title card', st.get('om') is False)
+            continue
 
         low = strip_comments(body).lower()
         hits = [b for b in BANNED if b.lower() in low]
